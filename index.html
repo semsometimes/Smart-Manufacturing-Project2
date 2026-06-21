@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공정능력분석 & 통계적공정관리 대시보드</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f6f8fa;
+    --bg-tertiary: #fafbfc;
+    --text: #0d1117;
+    --text-muted: #57606a;
+    --border: #d0d7de;
+    --primary: #1f6feb;
+    --primary-dark: #0a3069;
+    --success: #1a7f37;
+    --success-bg: #dafbe1;
+    --warning: #9a6700;
+    --warning-bg: #fff8c5;
+    --danger: #cf222e;
+    --danger-bg: #ffebe9;
+    --info: #0969da;
+    --info-bg: #ddf4ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", sans-serif; color: var(--text); background: var(--bg); }
+  body { font-size: 14px; line-height: 1.55; }
+  .app-container { max-width: 1240px; margin: 0 auto; padding: 16px 24px 40px; }
+  .app-header { padding: 8px 0 16px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .app-header h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  .app-header p { margin: 0; color: var(--text-muted); font-size: 13px; }
+  .app-nav { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .app-nav button { background: transparent; border: none; padding: 8px 14px; cursor: pointer; font-size: 14px; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .app-nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+  .app-nav button:hover { color: var(--text); }
+  .app-main { min-height: 400px; }
+  h2 { font-size: 18px; font-weight: 600; margin: 24px 0 12px; }
+  h3 { font-size: 16px; font-weight: 600; margin: 16px 0 8px; }
+  .muted { color: var(--text-muted); font-size: 13px; }
+  .info-banner { background: var(--info-bg); color: var(--primary-dark); border-radius: 6px; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .success-banner { background: var(--success-bg); color: var(--success); border-radius: 6px; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .warning-banner { background: var(--warning-bg); color: var(--warning); border-radius: 6px; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .danger-banner { background: var(--danger-bg); color: var(--danger); border-radius: 6px; padding: 10px 14px; font-size: 13px; margin: 10px 0; }
+  .card { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .metric { background: var(--bg-secondary); border-radius: 6px; padding: 12px 14px; }
+  .metric .label { font-size: 12px; color: var(--text-muted); }
+  .metric .value { font-size: 22px; font-weight: 600; margin-top: 4px; }
+  .metric .delta { font-size: 12px; margin-top: 4px; color: var(--text-muted); }
+  .grid { display: grid; gap: 12px; }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .g3, .g4 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--bg-secondary); font-weight: 500; }
+  .data-table { max-height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+  button.btn { padding: 6px 14px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button.btn:hover { background: var(--primary-dark); }
+  button.btn-secondary { background: white; color: var(--text); border: 1px solid var(--border); }
+  button.btn-secondary:hover { background: var(--bg-secondary); }
+  input[type="text"], input[type="number"], select { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; width: 100%; }
+  label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; display: block; }
+  .field { margin-bottom: 8px; }
+  .radio-group { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .radio-group label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; margin: 0; font-size: 13px; color: var(--text); }
+  .radio-group input { margin: 0; }
+  .radio-group label.checked { background: var(--info-bg); border-color: var(--primary); color: var(--primary-dark); }
+  details { background: var(--bg-secondary); border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  details summary { cursor: pointer; font-weight: 500; }
+  details[open] summary { margin-bottom: 8px; }
+  canvas { max-width: 100%; }
+  .chart-wrap { position: relative; height: 320px; margin: 8px 0; }
+  .chart-wrap.short { height: 220px; }
+  pre.code { background: var(--bg-secondary); padding: 10px 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; margin: 8px 0; }
+  .test-row { padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; display: flex; align-items: flex-start; gap: 10px; }
+  .test-row.pass { border-left: 4px solid var(--success); }
+  .test-row.fail { border-left: 4px solid var(--danger); }
+  .test-row .icon { font-size: 18px; }
+  .test-row .body { flex: 1; }
+  .test-row .label { font-weight: 500; }
+  .test-row .desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .test-row .err { font-size: 12px; color: var(--danger); margin-top: 4px; font-family: monospace; }
+  .footnote { font-size: 12px; color: var(--text-muted); margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--border); }
+  code { background: var(--bg-secondary); padding: 1px 4px; border-radius: 3px; font-size: 90%; }
+
+.chart-wrap{height:348px}
+.chart-wrap.short{height:248px}
+.chart-wrap.tall{height:412px}
+
+.g-comment{font-size:11.5px;color:var(--text);background:var(--surface-2);border-left:3px solid var(--accent,#1f6feb);padding:5px 8px;margin:5px 0 2px;border-radius:0 4px 4px 0;line-height:1.45}
+.gauge-box .g-comment{font-size:10px;padding:3px 5px;text-align:center;border-left:none;background:transparent}
+
+.phase-table{width:100%;border-collapse:collapse;font-size:11px}
+.phase-table th,.phase-table td{padding:3px 5px;border:1px solid var(--border);text-align:center;white-space:nowrap}
+.phase-table th{background:var(--surface-2)}
+
+  /* ===== 단일 대시보드 레이아웃 ===== */
+  .dash-layout { display:grid; grid-template-columns:330px 1fr; gap:16px; align-items:start; }
+  @media (max-width:960px){ .dash-layout{ grid-template-columns:1fr; } }
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .kpi-card { border:1px solid var(--border); border-radius:8px; padding:10px 12px; background:var(--bg-secondary); }
+  .kpi-card .k-label { font-size:11px; color:var(--text-muted); }
+  .kpi-card .k-value { font-size:21px; font-weight:600; margin-top:3px; }
+  .ex-tabs { display:flex; gap:2px; flex-wrap:wrap; border-bottom:1px solid var(--border); margin:4px 0 12px; }
+  .ex-tabs button { background:transparent; border:none; padding:7px 13px; cursor:pointer; font-size:13px; color:var(--text-muted); border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .ex-tabs button.active { color:var(--primary); border-bottom-color:var(--primary); font-weight:500; }
+  .ex-tabs button:hover { color:var(--text); }
+  .ex-pane { display:none; }
+  .ex-pane.active { display:block; }
+  .card.section { margin-bottom:14px; }
+  .card.section > h3 { margin-top:0; }
+  details.theory > summary { font-weight:600; }
+  .gauge-box { position:relative; border:1px solid var(--border); border-radius:8px; padding:8px 8px 6px; }
+  .gauge-box .gauge-cap { font-size:12px; color:var(--text-muted); text-align:center; margin-bottom:2px; }
+  .gauge-box canvas { max-height:120px; }
+  .gauge-txt { position:absolute; left:0; right:0; bottom:14px; text-align:center; font-size:24px; font-weight:700; line-height:1.1; }
+
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header class="app-header">
+    <h1>📊 공정능력분석 &amp; 통계적공정관리 통합 대시보드</h1>
+  </header>
+
+  <div class="dash-layout">
+    <!-- 좌: 입력 -->
+    <div>
+      <div class="card section">
+        <h3>① 데이터 입력</h3>
+        <div class="radio-group" id="srcMode">
+          <label class="checked"><input type="radio" name="src" value="manual" checked> 직접 입력</label>
+          <label><input type="radio" name="src" value="file"> 파일 업로드</label>
+          <label><input type="radio" name="src" value="pvc"> 예제 데이터</label>
+          <label><input type="radio" name="src" value="sim"> 시뮬레이션</label>
+        </div>
+        <div id="srcBody"></div>
+      </div>
+      <div class="card section">
+        <h3>② 규격 설정</h3>
+        <div class="grid g2">
+          <div class="field"><label>USL (규격상한)</label><input type="number" id="inUSL" value="4000"></div>
+          <div class="field"><label>LSL (규격하한)</label><input type="number" id="inLSL" value="3000"></div>
+          <div class="field"><label>목표값</label><input type="number" id="inTGT" value="3500"></div>
+          <div class="field"><label>부분군 크기</label><input type="number" id="inSUB" value="5" min="1" max="20"></div>
+          <div class="field"><label>단위</label><input type="text" id="inUNIT" placeholder="mm, g, °C..."></div>
+        </div>
+        <button class="btn btn-secondary" id="recoBtn" style="width:100%;margin-top:10px">📋 데이터 기반 규격 자동 추천</button>
+        <div id="specRecoNote" class="muted" style="margin-top:6px"></div>
+        <button class="btn" id="applyBtn" style="width:100%;margin-top:8px">🔄 분석 적용 / 재계산</button>
+        <p class="muted" style="margin-top:6px">규격이 없으면 먼저 <strong>자동 추천</strong>으로 채운 뒤 분석하세요. 데이터·규격을 바꾸고 적용을 누르면 전체가 다시 계산됩니다.</p>
+      </div>
+    </div>
+
+    <!-- 우: 결과 (항상 보임) -->
+    <div>
+      <div class="kpi-grid" id="kpis" style="margin-bottom:14px"></div>
+
+      <div class="card section">
+        <h3>🎯 공정능력 판단</h3>
+        <div id="capBanner"></div>
+        <div id="capInsight" class="muted" style="margin-top:6px"></div>
+        <div class="grid g2" style="margin-top:10px">
+          <div id="capTable"></div>
+          <div class="chart-wrap"><canvas id="mainHist"></canvas></div>
+        </div>
+        <details style="margin-top:10px"><summary>예상 불량률 상세 · 공정능력 판정 기준 (등급표)</summary><div id="capDetail"></div></details>
+        <details><summary>현재 적용 데이터 미리보기 (상위 50행)</summary><div id="dataPreview" class="data-table" style="margin-top:6px"></div></details>
+      </div>
+
+      <div class="card section">
+        <h3>📈 관리도 · 관리상태 <span id="ctrlBadge"></span></h3>
+        <div id="ctrlSummary"></div>
+        <div class="grid g2" style="margin-top:8px">
+          <div class="chart-wrap"><canvas id="mainCtrl"></canvas></div>
+          <div class="chart-wrap"><canvas id="mainCtrl2"></canvas></div>
+        </div>
+        <div class="muted" style="margin-top:4px">배경 음영 = 중심선 기준 ±1σ(초록·C)·±2σ(노랑·B)·±3σ(빨강·A) 구역 — Nelson 규칙(2σ·1σ 패턴)의 판정 근거입니다.</div>
+        <h4 style="margin:12px 0 6px;font-size:14px">관리한계 수치 (CL · UCL · LCL)</h4>
+        <div id="ctrlLimits"></div>
+        <div style="margin-top:10px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-secondary" id="cleanBtn">이상 부분군 제거 후 재계산 (1회)</button>
+            <button class="btn btn-secondary" id="cleanResetBtn">처음으로 되돌리기</button>
+          </div>
+          <div class="muted" style="margin-top:4px">한계(3σ)를 벗어난 부분군을 제거하고 다시 계산합니다. 한계가 좁아져 새 이상점이 드러날 수 있어 <strong>관리상태가 될 때까지 여러 번(1차·2차…)</strong> 누르세요. 아래 표에 회차별로 줄어드는 과정이 기록됩니다.</div>
+          <div id="cleanNote" style="margin-top:6px"></div>
+        </div>
+        <details style="margin-top:10px"><summary>이상신호 상세 · 판정 규칙 설명 (Western Electric / Nelson Rules)</summary><div id="ctrlDetail"></div></details>
+      </div>
+
+      <div class="card section">
+        <h3>🔬 추가 분석 · 시각화</h3>
+        <div class="ex-tabs" id="exTabs">
+          <button class="active" data-ex="exPaneCap">공정능력 평가</button>
+          <button data-ex="exPaneQQ">정규성 Q-Q</button>
+          <button data-ex="exPaneSub">부분군 통계</button>
+          <button data-ex="exPaneAttr">불량 분석</button>
+          <button data-ex="exPaneCmp">개선 전/후 비교</button>
+        </div>
+
+        <div id="exPaneCap" class="ex-pane active">
+          <div class="chart-wrap"><canvas id="capPlot"></canvas></div>
+          <p class="muted" id="capPlotNote"></p>
+          <div class="grid g3">
+            <div class="gauge-box"><div class="gauge-cap">Cpk (실현능력)</div><canvas id="capGaugeCpk"></canvas><div class="gauge-txt" id="capGaugeCpk_txt"></div><div class="g-comment" id="capGaugeCpkCmt"></div></div>
+            <div class="gauge-box"><div class="gauge-cap">시그마 수준</div><canvas id="capGaugeSig"></canvas><div class="gauge-txt" id="capGaugeSig_txt"></div><div class="g-comment" id="capGaugeSigCmt"></div></div>
+            <div><div class="muted" style="margin-bottom:4px">규격 대비 공정 분포 (±3σ)</div><div class="chart-wrap short"><canvas id="capTol"></canvas></div><div class="g-comment" id="capTolCmt"></div></div>
+          </div>
+        </div>
+
+        <div id="exPaneQQ" class="ex-pane">
+          <div class="chart-wrap"><canvas id="exQQ"></canvas></div>
+          <div class="g-comment" id="exQQCmt"></div>
+          <p class="muted" id="qqNote"></p>
+          <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="bcToggle"> 비정규 시 Box-Cox 변환 적용</label>
+          <div class="muted" style="margin-top:4px">정규성(p&lt;0.05) 불만족일 때 켜면 분포를 정규화한 뒤 공정능력지수를 다시 계산합니다. 규격선도 함께 변환됩니다.</div>
+        </div>
+
+        <div id="exPaneSub" class="ex-pane">
+          <div class="muted" style="margin-bottom:4px">부분군별 분포·중앙값·이상치를 한눈에 비교 — 특정 부분군만 치우치거나 넓으면 그 부분군의 4M(사람·설비·재료·방법)을 점검하세요.</div>
+          <div class="chart-wrap tall"><canvas id="exSub"></canvas></div>
+          <div class="g-comment" id="exSubCmt"></div>
+          <div id="subTable" style="max-height:240px;overflow:auto"></div>
+        </div>
+
+        <div id="exPaneAttr" class="ex-pane">
+          <div class="muted" style="margin-bottom:6px">위 계량형 데이터에서 <strong>규격(USL·LSL)을 벗어난 측정값을 불량으로 집계</strong>해, 같은 데이터로 부분군별 불량 관리도와 Pareto를 그립니다.</div>
+          <label>관리도 <select id="attrKind"><option value="P">P (불량률)</option><option value="NP">NP (불량 개수)</option></select></label>
+          <div id="attrSummary" style="margin-top:8px"></div>
+          <div class="muted" style="margin:10px 0 2px">불량 관리도 (부분군별 규격이탈률)</div>
+          <div class="chart-wrap short"><canvas id="exAttr"></canvas></div>
+          <div class="g-comment" id="exAttrCmt"></div>
+          <div class="muted" style="margin:12px 0 2px">Pareto (어느 부분군이 불량·이탈에 가장 크게 기여하나)</div>
+          <div class="chart-wrap short"><canvas id="exPareto"></canvas></div>
+          <div class="g-comment" id="exParetoCmt"></div>
+        </div>
+
+        <div id="exPaneCmp" class="ex-pane">
+          <div class="muted" style="margin-bottom:6px"><strong>[이상 부분군 제거 후 재계산]</strong>을 1회 이상 수행하면 표시됩니다. <strong>개선 전 = 처음 원본</strong>, <strong>개선 후 = 최종(여러 회차 제거 후)</strong> 데이터의 공정능력을 비교하고, 회차별 진행 과정도 함께 보여줍니다.</div>
+          <div id="cmpSummary"></div>
+          <div id="cmpCharts">
+            <div class="grid g2">
+              <div><div class="chart-wrap"><canvas id="cmpBars"></canvas></div><div class="g-comment" id="cmpBarsCmt"></div></div>
+              <div><div class="chart-wrap"><canvas id="cmpHist"></canvas></div><div class="g-comment" id="cmpHistCmt"></div></div>
+            </div>
+            <div class="grid g2">
+              <div><div class="chart-wrap short"><canvas id="cmpPpm"></canvas></div><div class="g-comment" id="cmpPpmCmt"></div></div>
+              <div><div class="chart-wrap"><canvas id="cmpRadar"></canvas></div><div class="g-comment" id="cmpRadarCmt"></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-annotation/3.0.1/chartjs-plugin-annotation.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script>
+
+/* ===========================================================================
+ * 1. 수학 유틸리티
+ *    - gamma(x), lgamma(x): 감마 함수 (Lanczos 근사)
+ *    - erf(x): 오차함수 (Abramowitz-Stegun 7.1.26 근사)
+ *    - normalCDF(z): 표준정규분포 누적분포함수
+ *    - normalPDF(z): 표준정규분포 확률밀도함수
+ *    - normalInverseCDF(p): 표준정규분포 분위수 (Beasley-Springer-Moro)
+ *    - chi2CDF(x, df): 카이제곱 누적분포함수 (Lower incomplete gamma)
+ * =========================================================================== */
+
+// Lanczos 근사로 감마함수 계산 - 수치적으로 안정적이고 정확
+function lgamma(x) {
+  const g = 7;
+  const c = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+             771.32342877765313, -176.61502916214059, 12.507343278686905,
+             -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (x < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  }
+  x -= 1;
+  let a = c[0];
+  const t = x + g + 0.5;
+  for (let i = 1; i < g + 2; i++) a += c[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function gamma(x) { return Math.exp(lgamma(x)); }
+
+// 오차함수
+function erf(x) {
+  // Abramowitz-Stegun 7.1.26 (max error 1.5e-7)
+  const sign = x < 0 ? -1 : 1;
+  x = Math.abs(x);
+  const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
+  const a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+  const t = 1.0 / (1.0 + p * x);
+  const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+  return sign * y;
+}
+function normalCDF(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+function normalPDF(z) { return Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI); }
+
+// 표준정규 역CDF (Beasley-Springer-Moro)
+function normalInverseCDF(p) {
+  if (p <= 0 || p >= 1) return p <= 0 ? -Infinity : Infinity;
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687,
+             138.3577518672690, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866,
+             66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838,
+             -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996,
+             3.754408661907416];
+  const pl = 0.02425, ph = 1 - pl;
+  let q, r;
+  if (p < pl) {
+    q = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+           ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  } else if (p <= ph) {
+    q = p - 0.5;
+    r = q * q;
+    return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q /
+           (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  } else {
+    q = Math.sqrt(-2 * Math.log(1 - p));
+    return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5]) /
+            ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+}
+
+/* ===========================================================================
+ * 2. 불편화 상수 (표준 기준 표 그대로 + p.16 근사식)
+ *
+ *    c2/c3/c4: 정의식 사용
+ *    d2/d3/d4: 표 + 표 밖 영역은 근사식
+ *    A2/A3/B3/B4/D3/D4: c4, d2, d3로부터 표준 SPC 공식
+ * =========================================================================== */
+const D_TABLE = {
+  2:{d2:1.128,d3:0.8525,d4:0.954}, 3:{d2:1.693,d3:0.8884,d4:1.588},
+  4:{d2:2.059,d3:0.8794,d4:1.978}, 5:{d2:2.326,d3:0.8641,d4:2.257},
+  6:{d2:2.534,d3:0.8480,d4:2.472}, 7:{d2:2.704,d3:0.8332,d4:2.645},
+  8:{d2:2.847,d3:0.8198,d4:2.791}, 9:{d2:2.970,d3:0.8078,d4:2.915},
+  10:{d2:3.078,d3:0.7971,d4:3.024}, 11:{d2:3.173,d3:0.7873,d4:3.121},
+  12:{d2:3.258,d3:0.7785,d4:3.207}, 13:{d2:3.336,d3:0.7704,d4:3.285},
+  14:{d2:3.407,d3:0.7630,d4:3.356}, 15:{d2:3.472,d3:0.7562,d4:3.422},
+  16:{d2:3.532,d3:0.7499,d4:3.482}, 17:{d2:3.588,d3:0.7441,d4:3.538},
+  18:{d2:3.640,d3:0.7386,d4:3.591}, 19:{d2:3.689,d3:0.7335,d4:3.640},
+  20:{d2:3.735,d3:0.7287,d4:3.686}, 21:{d2:3.778,d3:0.7242,d4:3.730},
+  22:{d2:3.819,d3:0.7199,d4:3.771}, 23:{d2:3.858,d3:0.7159,d4:3.811},
+  24:{d2:3.895,d3:0.7121,d4:3.847}, 25:{d2:3.931,d3:0.7084,d4:3.883},
+};
+function d2(n){ if(D_TABLE[n]) return D_TABLE[n].d2; return 3.4873+0.0250141*n-0.00009823*n*n; }
+function d3(n){ if(D_TABLE[n]) return D_TABLE[n].d3; return 0.80818-0.051871*n+0.00005098*n*n-1.9e-7*n*n*n; }
+function d4(n){ if(D_TABLE[n]) return D_TABLE[n].d4; return 2.88606+0.051313*n-0.00049243*n*n+1.88e-6*n*n*n; }
+
+// c2(n) = sqrt(2/n) * Γ(n/2) / Γ((n-1)/2)
+function c2(n){ if(n<2) throw new Error('c2 requires n>=2'); return Math.sqrt(2/n)*Math.exp(lgamma(n/2)-lgamma((n-1)/2)); }
+// c3(n) = sqrt((n-1)/n - c2²)
+function c3(n){ const v=(n-1)/n-Math.pow(c2(n),2); return Math.sqrt(Math.max(v,0)); }
+// c4(n) = sqrt(2/(n-1)) * Γ(n/2) / Γ((n-1)/2)
+function c4(n){ if(n<2) throw new Error('c4 requires n>=2'); return Math.sqrt(2/(n-1))*Math.exp(lgamma(n/2)-lgamma((n-1)/2)); }
+
+// 표준 SPC 상수
+function A2(n){ return 3/(d2(n)*Math.sqrt(n)); }
+function A3(n){ return 3/(c4(n)*Math.sqrt(n)); }
+function B3(n){ const c=c4(n); return Math.max(0, 1-3*Math.sqrt(1-c*c)/c); }
+function B4(n){ const c=c4(n); return 1+3*Math.sqrt(1-c*c)/c; }
+function D3(n){ return Math.max(0, 1-3*d3(n)/d2(n)); }
+function D4(n){ return 1+3*d3(n)/d2(n); }
+
+/* ===========================================================================
+ * 3. 기본 통계 헬퍼
+ * =========================================================================== */
+function sum(arr){ let s=0; for(const v of arr) s+=v; return s; }
+function mean(arr){ return sum(arr)/arr.length; }
+function variance(arr, ddof){
+  ddof = ddof===undefined?1:ddof;
+  const m = mean(arr); let s = 0;
+  for(const v of arr) s += (v-m)*(v-m);
+  return s/(arr.length-ddof);
+}
+function std(arr, ddof){ return Math.sqrt(variance(arr, ddof)); }
+function groupBy(rows, key){
+  const m = new Map();
+  for(const r of rows){ const k = r[key]; if(!m.has(k)) m.set(k, []); m.get(k).push(r); }
+  return m;
+}
+
+/* ===========================================================================
+ * 4. 정규성 검정 (Shapiro-Francia, Royston 1993)
+ *    Shapiro-Wilk 정규성 검정.
+ *    기준은 Shapiro-Wilk를 사용하지만 JS에서 동등한 결과를 얻기 위해
+ *    Shapiro-Francia를 사용 (둘 다 정규성 채택 여부는 동일).
+ * =========================================================================== */
+function shapiroFrancia(values){
+  const x = [...values].filter(v=>!isNaN(v)).sort((a,b)=>a-b);
+  const n = x.length;
+  if (n < 5) return { stat: NaN, pValue: NaN, isNormal: false,
+                       message: '관측치가 5개 미만이라 정규성 검정을 수행할 수 없습니다.' };
+  // Blom approximation for expected normal order statistics
+  const m = new Array(n);
+  let mm = 0;
+  for(let i=0;i<n;i++){ m[i] = normalInverseCDF((i+1-0.375)/(n+0.25)); mm += m[i]*m[i]; }
+  const c = m.map(v => v / Math.sqrt(mm));
+  let num = 0; for(let i=0;i<n;i++) num += c[i]*x[i];
+  const xm = mean(x); let denom = 0;
+  for(let i=0;i<n;i++) denom += (x[i]-xm)*(x[i]-xm);
+  const W = (num*num)/denom;
+  // Royston 1993 transformation
+  const u = Math.log(n), v = Math.log(u);
+  const mu = -1.2725 + 1.0521*(v - u);
+  const sigma = 1.0308 - 0.26758*(v + 2/u);
+  const z = (Math.log(1 - W) - mu) / sigma;
+  const pValue = 1 - normalCDF(z);
+  const isNormal = pValue > 0.05;
+  const message = isNormal
+    ? `p-value = ${pValue.toFixed(4)} ≥ 0.05 → 정규성 만족`
+    : `p-value = ${pValue.toFixed(4)} < 0.05 → 정규성 불만족 (Box-Cox 등 변환 검토)`;
+  return { stat: W, pValue, isNormal, message };
+}
+
+/* ===========================================================================
+ * 5. 공정능력분석
+ *
+ *    Cp  = (USL - LSL) / (6 * σ_within)
+ *    Cpk = min((USL - μ)/(3σ_within), (μ - LSL)/(3σ_within))
+ *    Pp  = (USL - LSL) / (6 * σ_overall)
+ *    Ppk = min((USL - μ)/(3σ_overall), (μ - LSL)/(3σ_overall))
+ *
+ *    σ_overall = std(전체) / c4(n_total)
+ *    σ_within  = √(Σs_i² / k) / c4(n_total - k + 1)
+ * =========================================================================== */
+function computeCapability(rows, sgCol, valCol, LSL, USL){
+  const groups = groupBy(rows, sgCol);
+  const allVals = rows.map(r=>r[valCol]).filter(v=>!isNaN(v));
+  const xBar = mean(allVals);
+  const sigmaHat = std(allVals, 1);
+  const nTotal = allVals.length;
+  const sigmaOverall = sigmaHat / c4(nTotal);
+  let sumSqStd = 0, k = 0;
+  for(const [, arr] of groups){
+    if(arr.length < 2) continue;
+    const s = std(arr.map(r=>r[valCol]), 1);
+    sumSqStd += s*s;
+    k++;
+  }
+  const sigmaP = Math.sqrt(sumSqStd / k);
+  const d = nTotal - k + 1;
+  const sigmaWithin = sigmaP / c4(d);
+  const Cp = (USL - LSL) / (6*sigmaWithin);
+  const Cpk = Math.min((USL - xBar)/(3*sigmaWithin), (xBar - LSL)/(3*sigmaWithin));
+  const Pp = (USL - LSL) / (6*sigmaOverall);
+  const Ppk = Math.min((USL - xBar)/(3*sigmaOverall), (xBar - LSL)/(3*sigmaOverall));
+  return { xBar, sigmaHat, sigmaOverall, sigmaP, sigmaWithin, Cp, Cpk, Pp, Ppk,
+           nTotal, nSubgroups: groups.size };
+}
+
+// 등급 판정
+function gradeCp(cp){
+  if(cp >= 1.67) return { grade:'0등급', level:'매우 충분', icon:'🏆',
+    judgment:'공정능력이 매우 충분함', action:'관리 단순화·비용 절감 검토 가능' };
+  if(cp >= 1.33) return { grade:'1등급', level:'충분', icon:'✅',
+    judgment:'공정능력이 충분함', action:'현 상태 유지·관리 강화' };
+  if(cp >= 1.00) return { grade:'2등급', level:'보통', icon:'⚠️',
+    judgment:'공정능력이 있지만 보통', action:'Cp 1 근접 시 불량 발생 가능. 주의 필요' };
+  if(cp >= 0.67) return { grade:'3등급', level:'부족', icon:'🔴',
+    judgment:'공정능력이 부족함', action:'전체 선별·공정 개선·관리 강화 필요' };
+  return { grade:'4등급', level:'매우 부족', icon:'🚨',
+    judgment:'공정능력이 매우 부족', action:'즉각 원인 조사·규격 재검토 필요' };
+}
+
+// 예상 불량률
+function expectedDefectRate(mu, sigma, LSL, USL){
+  const pBelow = normalCDF((LSL - mu)/sigma);
+  const pAbove = 1 - normalCDF((USL - mu)/sigma);
+  const total = pBelow + pAbove;
+  return { pBelow, pAbove, total, ppm: total*1e6 };
+}
+
+/* ===========================================================================
+ * 6. SPC 관리도
+ *
+ *    각 차트는 { name, points: [{x, y}], CL, UCL, LCL, signals } 형태로 반환
+ *    points의 x = 부분군 이름(or index), y = 차트 값
+ * =========================================================================== */
+
+// 부분군별 집계 헬퍼
+function aggregateByGroup(rows, sgCol, valCol){
+  const groups = groupBy(rows, sgCol);
+  const out = [];
+  for(const [k, arr] of groups){
+    const vals = arr.map(r=>r[valCol]);
+    out.push({ key: k, mean: mean(vals), max: Math.max(...vals), min: Math.min(...vals),
+               std: vals.length>1?std(vals,1):0, n: vals.length });
+  }
+  return out;
+}
+
+function makeXbarR(rows, sgCol, valCol){
+  const sg = aggregateByGroup(rows, sgCol, valCol);
+  const xbarBar = mean(sg.map(g=>g.mean));
+  const Rs = sg.map(g=>g.max - g.min);
+  const Rbar = mean(Rs);
+  const ns = sg.map(g=>g.n);
+  const nMode = mode(ns);
+  const a2 = A2(nMode), d3v = D3(nMode), d4v = D4(nMode);
+  const xbar = {
+    name:'Xbar',
+    points: sg.map(g=>({x:g.key, y:g.mean})),
+    CL: xbarBar,
+    UCL: xbarBar + a2*Rbar,
+    LCL: xbarBar - a2*Rbar,
+  };
+  const rch = {
+    name:'R',
+    points: sg.map((g,i)=>({x:g.key, y:Rs[i]})),
+    CL: Rbar, UCL: d4v*Rbar, LCL: d3v*Rbar,
+  };
+  xbar.signals = detectSignals(xbar);
+  rch.signals = detectSignals(rch);
+  return { label:'Xbar-R', varName: valCol, charts: [xbar, rch] };
+}
+
+function makeXbarS(rows, sgCol, valCol){
+  const sg = aggregateByGroup(rows, sgCol, valCol);
+  const xbarBar = mean(sg.map(g=>g.mean));
+  const ss = sg.map(g=>g.std);
+  const sBar = mean(ss);
+  const ns = sg.map(g=>g.n);
+  const nMode = mode(ns);
+  const a3 = A3(nMode), b3 = B3(nMode), b4 = B4(nMode);
+  const xbar = {
+    name:'Xbar',
+    points: sg.map(g=>({x:g.key, y:g.mean})),
+    CL: xbarBar, UCL: xbarBar+a3*sBar, LCL: xbarBar-a3*sBar,
+  };
+  const sch = {
+    name:'s',
+    points: sg.map((g,i)=>({x:g.key, y:ss[i]})),
+    CL: sBar, UCL: b4*sBar, LCL: b3*sBar,
+  };
+  xbar.signals = detectSignals(xbar);
+  sch.signals = detectSignals(sch);
+  return { label:'Xbar-s', varName: valCol, charts: [xbar, sch] };
+}
+
+function makeIMR(rows, sgCol, valCol, window){
+  window = window || 2;
+  const sorted = [...rows].sort((a,b)=> (a[sgCol]>b[sgCol]?1:a[sgCol]<b[sgCol]?-1:0));
+  const xs = sorted.map(r=>r[valCol]);
+  const labels = sorted.map(r=>r[sgCol]);
+  const xMean = mean(xs);
+  const mr = new Array(xs.length).fill(NaN);
+  for(let i=window-1; i<xs.length; i++){
+    const wnd = xs.slice(i-window+1, i+1);
+    mr[i] = Math.max(...wnd) - Math.min(...wnd);
+  }
+  const mrValid = mr.filter(v=>!isNaN(v));
+  const mrBar = mean(mrValid);
+  // sigma_within = MR_bar / d2(2)
+  const sigmaWithin = mrBar / d2(2);
+  const ich = {
+    name:'I',
+    points: xs.map((v,i)=>({x:labels[i], y:v})),
+    CL: xMean,
+    UCL: xMean + 3*sigmaWithin,
+    LCL: xMean - 3*sigmaWithin,
+  };
+  const mrch = {
+    name:'MR',
+    points: mr.map((v,i)=>({x:labels[i], y:v})),
+    CL: mrBar, UCL: D4(2)*mrBar, LCL: D3(2)*mrBar,
+  };
+  ich.signals = detectSignals(ich);
+  mrch.signals = detectSignals(mrch);
+  return { label:'I-MR', varName: valCol, charts: [ich, mrch] };
+}
+
+function makeNP(rows, sgCol, nCol, defectCol){
+  const k = rows.length;
+  const sumD = sum(rows.map(r=>r[defectCol]));
+  const sumN = sum(rows.map(r=>r[nCol]));
+  const npBar = sumD / k;
+  const pBar = sumD / sumN;
+  const se = Math.sqrt(npBar*(1-pBar));
+  const npch = {
+    name:'NP',
+    points: rows.map(r=>({x:r[sgCol], y:r[defectCol]})),
+    CL: npBar, UCL: npBar+3*se, LCL: Math.max(0, npBar-3*se),
+  };
+  npch.signals = detectSignals(npch);
+  return { label:'NP', varName: defectCol, charts: [npch] };
+}
+
+function makeP(rows, sgCol, nCol, defectCol){
+  const sumD = sum(rows.map(r=>r[defectCol]));
+  const sumN = sum(rows.map(r=>r[nCol]));
+  const pBar = sumD / sumN;
+  const pch = {
+    name:'P',
+    points: rows.map(r=>({x:r[sgCol], y:r[defectCol]/r[nCol]})),
+    CL: pBar,
+    UCL: rows.map(r=>pBar+3*Math.sqrt(pBar*(1-pBar)/r[nCol])),
+    LCL: rows.map(r=>Math.max(0, pBar-3*Math.sqrt(pBar*(1-pBar)/r[nCol]))),
+  };
+  pch.signals = detectSignals(pch);
+  return { label:'P', varName: defectCol, charts: [pch] };
+}
+
+function makeC(rows, sgCol, defectCol){
+  const cBar = mean(rows.map(r=>r[defectCol]));
+  const se = Math.sqrt(cBar);
+  const cch = {
+    name:'C',
+    points: rows.map(r=>({x:r[sgCol], y:r[defectCol]})),
+    CL: cBar, UCL: cBar+3*se, LCL: Math.max(0, cBar-3*se),
+  };
+  cch.signals = detectSignals(cch);
+  return { label:'C', varName: defectCol, charts: [cch] };
+}
+
+function makeU(rows, sgCol, nCol, defectCol){
+  const sumD = sum(rows.map(r=>r[defectCol]));
+  const sumN = sum(rows.map(r=>r[nCol]));
+  const uBar = sumD / sumN;
+  const uch = {
+    name:'U',
+    points: rows.map(r=>({x:r[sgCol], y:r[defectCol]/r[nCol]})),
+    CL: uBar,
+    UCL: rows.map(r=>uBar+3*Math.sqrt(uBar/r[nCol])),
+    LCL: rows.map(r=>Math.max(0, uBar-3*Math.sqrt(uBar/r[nCol]))),
+  };
+  uch.signals = detectSignals(uch);
+  return { label:'U', varName: defectCol, charts: [uch] };
+}
+
+function mode(arr){ const m=new Map(); for(const v of arr) m.set(v,(m.get(v)||0)+1); let best=arr[0],c=0; for(const [k,v] of m) if(v>c){c=v;best=k;} return best; }
+
+/* ===========================================================================
+ * 7. Western Electric Rules 이상신호 탐지
+ * =========================================================================== */
+function detectSignals(chart){
+  const pts = chart.points.filter(p=>!isNaN(p.y));
+  const n = pts.length;
+  const arrLCL = Array.isArray(chart.LCL) ? chart.LCL.slice(0,n) : new Array(n).fill(chart.LCL);
+  const arrUCL = Array.isArray(chart.UCL) ? chart.UCL.slice(0,n) : new Array(n).fill(chart.UCL);
+  const cl = typeof chart.CL === 'number' ? chart.CL : mean(chart.CL);
+  // σ = (UCL - LCL) / 6
+  const sigma = arrUCL.map((u,i)=>(u - arrLCL[i])/6);
+  const u1 = sigma.map(s=>cl+s), u2 = sigma.map(s=>cl+2*s);
+  const l1 = sigma.map(s=>cl-s), l2 = sigma.map(s=>cl-2*s);
+  const signals = { R1:[], R2:[], R3:[], R4:[], R5:[], R6:[] };
+  for(let i=0;i<n;i++){
+    if(pts[i].y > arrUCL[i] || pts[i].y < arrLCL[i]) signals.R1.push(pts[i].x);
+  }
+  // R2: 9 consecutive on one side
+  for(let i=8;i<n;i++){
+    const w = pts.slice(i-8,i+1).map(p=>p.y);
+    if(w.every(v=>v>cl) || w.every(v=>v<cl)) signals.R2.push(pts[i].x);
+  }
+  // R3: 6 monotonic
+  for(let i=5;i<n;i++){
+    const w = pts.slice(i-5,i+1).map(p=>p.y);
+    let inc=true, dec=true;
+    for(let j=1;j<w.length;j++){ if(w[j]<=w[j-1]) inc=false; if(w[j]>=w[j-1]) dec=false; }
+    if(inc||dec) signals.R3.push(pts[i].x);
+  }
+  // R4: 14 alternation
+  for(let i=13;i<n;i++){
+    const w = pts.slice(i-13,i+1).map(p=>p.y);
+    let alt=true; let sign=null;
+    for(let j=1;j<w.length;j++){
+      const s = w[j]>w[j-1]?1:w[j]<w[j-1]?-1:0;
+      if(s===0){alt=false;break;}
+      if(sign!==null && s===sign){alt=false;break;}
+      sign=s;
+    }
+    if(alt) signals.R4.push(pts[i].x);
+  }
+  // R5: 2 of 3 outside ±2σ (same side)
+  for(let i=2;i<n;i++){
+    let above=0, below=0;
+    for(let j=i-2;j<=i;j++){
+      if(pts[j].y > u2[j]) above++;
+      if(pts[j].y < l2[j]) below++;
+    }
+    if(above>=2 || below>=2) signals.R5.push(pts[i].x);
+  }
+  // R6: 4 of 5 outside ±1σ (same side)
+  for(let i=4;i<n;i++){
+    let above=0, below=0;
+    for(let j=i-4;j<=i;j++){
+      if(pts[j].y > u1[j]) above++;
+      if(pts[j].y < l1[j]) below++;
+    }
+    if(above>=4 || below>=4) signals.R6.push(pts[i].x);
+  }
+  return signals;
+}
+
+function summarizeSignals(pair){
+  const desc = {
+    R1:'관리한계(±3σ) 밖 점 발생 → 즉시 원인 조사가 필요한 명백한 이상',
+    R2:'연속 9점이 중심선 한 쪽 → 공정 평균이 이동(shift)했을 가능성',
+    R3:'연속 6점이 단조 증가/감소 → 공구 마모, 누설 등 트렌드 가능성',
+    R4:'연속 14점이 위/아래 교대 → 두 종류 원인이 번갈아 작용',
+    R5:'3점 중 2점이 ±2σ 밖(같은 쪽) → 분산 증가 또는 평균 이동',
+    R6:'5점 중 4점이 ±1σ 밖(같은 쪽) → 평균이 작게 이동했을 가능성',
+  };
+  const details = [];
+  for(const ch of pair.charts){
+    for(const rule of Object.keys(ch.signals)){
+      if(ch.signals[rule].length>0){
+        details.push({ chart: ch.name, rule, indices: ch.signals[rule], description: desc[rule] });
+      }
+    }
+  }
+  return { isInControl: details.length===0, details };
+}
+
+/* ===========================================================================
+ * 8. 데이터 로더
+ * =========================================================================== */
+
+// 예제 데이터 (6 부분군 × 5 샘플 = 30개)
+const PVC_RAW = [
+  [3576.27, 3630.12, 3576.27, 3630.12, 3355.69, 3363.62],
+  [3504.17, 3514.52, 3747.43, 3666.15, 3709.25, 3317.28],
+  [3440.11, 3494.35, 3962.93, 3514.30, 3273.57, 3336.20],
+  [3638.33, 3719.84, 3617.47, 3450.17, 3378.70, 3475.50],
+  [3661.94, 3485.53, 3499.43, 3605.53, 3390.29, 3519.26],
+];
+function loadPVCExample(){
+  const rows = [];
+  for(let j=0;j<6;j++){
+    for(let i=0;i<5;i++){
+      rows.push({ '부분군': 'G'+(j+1), '측정값': PVC_RAW[i][j] });
+    }
+  }
+  return { rows, sgCol:'부분군', valCol:'측정값', LSL:3000, USL:4000,
+           title:'예제 데이터' };
+}
+
+// 시뮬레이션 데이터: 정규분포 기반
+function generateValueData(opts){
+  const o = Object.assign({ varName:'value', sgName:'lot', target:100, tolerance:10,
+                            numSg:10, sgSize:5, sgStd:1, meanShiftMin:0, meanShiftMax:0,
+                            sgSizeVariation:0, seed:42 }, opts||{});
+  const rng = mulberry32(o.seed);
+  const rows = [];
+  for(let s=1; s<=o.numSg; s++){
+    const sgMean = o.target + (o.meanShiftMin + (o.meanShiftMax - o.meanShiftMin)*rng());
+    const size = o.sgSizeVariation>0
+      ? Math.max(1, o.sgSize + Math.floor((rng()*2-1)*o.sgSizeVariation))
+      : o.sgSize;
+    for(let i=0;i<size;i++){
+      const v = sgMean + o.sgStd * normalInverseCDF(rng());
+      rows.push({ [o.sgName]: s, [o.varName]: v });
+    }
+  }
+  return { rows, sgCol: o.sgName, valCol: o.varName, LSL: o.target-o.tolerance, USL: o.target+o.tolerance,
+           title:'시뮬레이션 데이터' };
+}
+
+function generateCountData(opts){
+  const o = Object.assign({ varName:'Defectives', sgName:'Lot', numSg:20, sgSize:200, p:0.02,
+                            sgSizeVariation:0, seed:42 }, opts||{});
+  const rng = mulberry32(o.seed);
+  const rows = [];
+  for(let s=1; s<=o.numSg; s++){
+    const size = o.sgSizeVariation>0
+      ? Math.max(1, o.sgSize + Math.floor((rng()*2-1)*o.sgSizeVariation))
+      : o.sgSize;
+    // 이항분포 → 정규근사
+    const mean_ = size * o.p;
+    const stdv = Math.sqrt(size * o.p * (1 - o.p));
+    let defects = Math.round(mean_ + stdv * normalInverseCDF(rng()));
+    defects = Math.max(0, Math.min(size, defects));
+    rows.push({ [o.sgName]: s, sample_size: size, [o.varName]: defects });
+  }
+  return { rows, sgCol: o.sgName, nCol: 'sample_size', defectCol: o.varName,
+           title: '시뮬레이션 데이터' };
+}
+
+// Mulberry32: 고정 시드 난수 생성기 (0~1 균등분포)
+function mulberry32(seed){
+  let s = seed >>> 0;
+  return function(){
+    s |= 0; s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ===========================================================================
+ * 9. 전역 상태 + 라우팅
+ * =========================================================================== */
+const state = {
+  page: 'dashboard',
+  variableData: null,    // {rows, sgCol, valCol, LSL, USL, title}
+  attributeData: null,   // {rows, sgCol, nCol, defectCol, title}
+  compareData: null,     // 비교(기준/Before) 계량형 데이터
+  spcChartKind: 'Auto',
+  attChartKind: 'Auto',
+  imrWindow: 2,
+};
+
+function initState(){
+  state.variableData = loadPVCExample();
+  state.attributeData = generateCountData({ numSg:50, sgSize:300, p:0.02, sgName:'Lot', varName:'Defectives' });
+  // 비교용 기준(Before): 동일 규격에서 산포가 큰 가상 baseline (개선 전 상태 시연용)
+  state.compareData = makeBaseline(state.variableData);
+}
+
+function navigate(page){
+  state.page = page;
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.page===page);
+  });
+  render();
+}
+function render(){
+  const main = document.getElementById('main');
+  // 차트 인스턴스 정리
+  destroyAllCharts();
+  main.innerHTML = '';
+  switch(state.page){
+    case 'dashboard': renderDashboard(main); break;
+    case 'data': renderDataInput(main); break;
+    case 'capability': renderCapability(main); break;
+    case 'spc': renderSPC(main); break;
+    case 'compare': renderCompare(main); break;
+    case 'validate': renderValidation(main); break;
+  }
+}
+
+/* ===========================================================================
+ * 10. 차트 관리 (Chart.js)
+ * =========================================================================== */
+let chartInstances = [];
+function destroyAllCharts(){ for(const c of chartInstances) try{ c.destroy(); }catch(e){} chartInstances = []; }
+function chartIn(id){ const c = new Chart(document.getElementById(id), arguments[1]); chartInstances.push(c); return c; }
+
+/* ===========================================================================
+ * 11. 페이지 - 대시보드
+ * =========================================================================== */
+function renderDashboard(root){
+  const vd = state.variableData;
+  const cap = computeCapability(vd.rows, vd.sgCol, vd.valCol, vd.LSL, vd.USL);
+  const grade = gradeCp(cap.Cpk);
+  const norm = shapiroFrancia(vd.rows.map(r=>r[vd.valCol]));
+  const ppm = expectedDefectRate(cap.xBar, cap.sigmaOverall, vd.LSL, vd.USL);
+
+  // SPC 자동 선택
+  const sgSizes = Array.from(groupBy(vd.rows, vd.sgCol).values()).map(a=>a.length);
+  const nMode = mode(sgSizes);
+  let pair;
+  if(nMode === 1) pair = null;
+  else if(nMode <= 10) pair = makeXbarR(vd.rows, vd.sgCol, vd.valCol);
+  else pair = makeXbarS(vd.rows, vd.sgCol, vd.valCol);
+  const summary = pair ? summarizeSignals(pair) : null;
+
+  root.innerHTML = `
+    <div class="info-banner">분석 대상: <strong>${esc(vd.title)}</strong> · 부분군 <code>${esc(vd.sgCol)}</code> · 측정값 <code>${esc(vd.valCol)}</code> · LSL ${vd.LSL}, USL ${vd.USL}</div>
+
+    <div class="grid g2" style="margin-bottom:4px">
+      <div class="card">
+        <h3 style="margin-top:0">📗 기준 08 · 공정능력분석</h3>
+        <ul style="margin:0;padding-left:18px;font-size:13px">
+          <li>공정능력 = <em>관리상태</em>에서 규격을 만족시키는 능력</li>
+          <li>Cp = (USL−LSL)/6σ<sub>within</sub>, Cpk = min[(USL−μ),(μ−LSL)]/3σ<sub>within</sub></li>
+          <li>Pp·Ppk = σ<sub>overall</sub>(장기) 사용 · 등급 기준 Cp 1.67/1.33/1.00/0.67</li>
+          <li>정규성 검정 → 예상 불량률(ppm)·시그마 수준 산출</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">📘 기준 09 · 통계적공정관리</h3>
+        <ul style="margin:0;padding-left:18px;font-size:13px">
+          <li>관리도 = CL·UCL/LCL(±3σ)로 이상원인 탐지</li>
+          <li>계량형 I-MR / X̄-R / X̄-s · 계수형 NP / P / C / U</li>
+          <li>불편화 상수 A2·D3·D4·A3·B3·B4·d2·c4로 관리한계 계산</li>
+          <li>Western Electric / Nelson Rules로 관리이탈 판정</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>🧭 종합 진단</h2>
+    <div class="grid g3">
+      <div class="card">
+        <h3 style="margin:0 0 4px;font-size:14px;color:var(--text-muted)">1) 정규성 검정 (Shapiro-Francia)</h3>
+        <div style="font-size:18px;font-weight:600">${norm.isNormal ? '✅ 정규성 만족' : '⚠️ 정규성 불만족'}</div>
+        <div class="muted">p-value = ${norm.pValue.toFixed(4)}</div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 4px;font-size:14px;color:var(--text-muted)">2) 공정능력 (Cpk 기준)</h3>
+        <div style="font-size:22px;font-weight:600">${cap.Cpk.toFixed(4)}</div>
+        <div class="muted">${grade.icon} ${grade.grade} · ${grade.level}</div>
+        <div class="muted">예상 불량률 ≈ ${formatPPM(ppm.ppm)} ppm</div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 4px;font-size:14px;color:var(--text-muted)">3) SPC 관리상태</h3>
+        ${ pair === null
+          ? '<div style="font-size:14px">부분군 크기 = 1 → I-MR 차트 권장</div>'
+          : summary.isInControl
+            ? `<div style="font-size:16px;color:var(--success);font-weight:600">✅ 관리상태 유지</div><div class="muted">${pair.label} 차트 (n=${nMode})</div>`
+            : `<div style="font-size:16px;color:var(--danger);font-weight:600">🔴 이상신호 ${summary.details.length}건</div><div class="muted">${pair.label} 차트 (n=${nMode})</div>`
+        }
+      </div>
+    </div>
+
+    <h2>🔢 핵심 지표</h2>
+    <div class="grid g4">
+      <div class="metric"><div class="label">Cp</div><div class="value">${cap.Cp.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Cpk</div><div class="value">${cap.Cpk.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Pp</div><div class="value">${cap.Pp.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Ppk</div><div class="value">${cap.Ppk.toFixed(4)}</div></div>
+    </div>
+    <div class="grid g4" style="margin-top:12px">
+      <div class="metric"><div class="label">전체 평균 X̄</div><div class="value">${cap.xBar.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">σ_within</div><div class="value">${cap.sigmaWithin.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">σ_overall</div><div class="value">${cap.sigmaOverall.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">관측치 / 부분군</div><div class="value">${cap.nTotal} / ${cap.nSubgroups}</div></div>
+    </div>
+
+    <h2>📈 시각화</h2>
+    <div class="card">
+      <h3 style="margin-top:0">히스토그램 + 정규분포 + 규격선</h3>
+      <div class="chart-wrap"><canvas id="dashHist"></canvas></div>
+    </div>
+    ${pair !== null ? `
+    <div class="card" style="margin-top:12px">
+      <h3 style="margin-top:0">${pair.label} 관리도 - X̄ 차트</h3>
+      <div class="chart-wrap"><canvas id="dashCtrl"></canvas></div>
+    </div>` : ''}
+
+    <details>
+      <summary>이 앱 사용법 (펼치기)</summary>
+      <ol>
+        <li>왼쪽 위 탭에서 페이지를 이동하세요.</li>
+        <li><strong>1. 데이터 입력</strong>에서 분석할 데이터(기준 예제 / CSV / 시뮬레이션)를 준비합니다.</li>
+        <li><strong>2. 공정능력분석</strong>에서 정규성, Cp/Cpk/Pp/Ppk, 등급, 예상 불량률 확인.</li>
+        <li><strong>3. 통계적공정관리</strong>에서 X-bar R/s/I-MR/NP/P/C/U 관리도 + 이상신호 확인.</li>
+        <li><strong>4. 개선효과·비교</strong>에서 기준(Before) 대비 현재(After)의 Cpk·불량률 개선 효과 비교.</li>
+        <li><strong>5. 기준 기반 검증</strong>에서 자동 테스트로 결과 일치 검증.</li>
+      </ol>
+    </details>
+  `;
+
+  // 차트 그리기
+  drawHistogramChart('dashHist', vd, cap);
+  if(pair !== null) drawSingleControlChart('dashCtrl', pair.charts[0]);
+}
+
+/* ===========================================================================
+ * 12. 페이지 - 데이터 입력
+ * =========================================================================== */
+function renderDataInput(root){
+  root.innerHTML = `
+    <h2>📁 1. 데이터 입력</h2>
+    <p class="muted">계량형(공정능력+계량형 SPC용) 과 계수형(NP/P/C/U용) 데이터를 별도 탭에서 관리합니다.</p>
+
+    <div class="radio-group" id="tabSelector">
+      <label class="checked"><input type="radio" name="tab" value="var" checked /> 📏 계량형 데이터</label>
+      <label><input type="radio" name="tab" value="att" /> 🔢 계수형 데이터</label>
+    </div>
+
+    <div id="dataPanel"></div>
+  `;
+  document.getElementById('tabSelector').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#tabSelector label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    renderDataPanel(e.target.value);
+  });
+  renderDataPanel('var');
+}
+
+function renderDataPanel(which){
+  const panel = document.getElementById('dataPanel');
+  if(which === 'var') renderVariablePanel(panel);
+  else renderAttributePanel(panel);
+}
+
+function renderVariablePanel(panel){
+  const vd = state.variableData;
+  panel.innerHTML = `
+    <h3>계량형 데이터 입력</h3>
+    <p class="muted">예: 두께, 길이, 점도, 강도. 한 행 = 한 번의 측정 (long format).</p>
+    <div class="radio-group" id="varMode">
+      <label class="checked"><input type="radio" name="vmode" value="pvc" checked /> 기준 예제</label>
+      <label><input type="radio" name="vmode" value="csv" /> CSV 업로드</label>
+      <label><input type="radio" name="vmode" value="sim" /> 시뮬레이션 생성</label>
+    </div>
+    <div id="varModeBody"></div>
+    <h3>현재 적용된 데이터: ${esc(vd.title)}</h3>
+    <p class="muted">부분군 = <code>${esc(vd.sgCol)}</code>, 측정값 = <code>${esc(vd.valCol)}</code>, LSL = ${vd.LSL}, USL = ${vd.USL}, 행 = ${vd.rows.length}</p>
+    <div class="data-table">${renderDataTable(vd.rows)}</div>
+  `;
+  document.getElementById('varMode').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#varMode label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    showVarMode(e.target.value);
+  });
+  showVarMode('pvc');
+}
+
+function showVarMode(mode_){
+  const body = document.getElementById('varModeBody');
+  if(mode_==='pvc'){
+    body.innerHTML = `
+      <div class="info-banner">예제 데이터 (6부분군 × 5샘플 = 30행). 규격: LSL 3000, USL 4000.</div>
+      <button class="btn" id="loadPVC">이 예제 데이터 사용하기</button>
+    `;
+    document.getElementById('loadPVC').onclick = ()=>{
+      state.variableData = loadPVCExample();
+      navigate('data');
+    };
+  } else if(mode_==='csv'){
+    body.innerHTML = `
+      <p class="muted">CSV는 한 행 = 한 측정(long-format). 예: 부분군, 측정값 두 컬럼.</p>
+      <input type="file" id="csvFile" accept=".csv" />
+      <div id="csvPreview"></div>
+    `;
+    document.getElementById('csvFile').onchange = handleVarCSV;
+  } else {
+    body.innerHTML = `
+      <div class="grid g4">
+        <div class="field"><label>측정값 이름</label><input type="text" id="g_var" value="Thickness"></div>
+        <div class="field"><label>부분군 이름</label><input type="text" id="g_sg" value="Lot"></div>
+        <div class="field"><label>목표값</label><input type="number" id="g_tgt" value="40"></div>
+        <div class="field"><label>허용오차</label><input type="number" id="g_tol" value="2"></div>
+        <div class="field"><label>부분군 수</label><input type="number" id="g_nsg" value="30"></div>
+        <div class="field"><label>부분군 크기</label><input type="number" id="g_size" value="4"></div>
+        <div class="field"><label>부분군 내 표준편차</label><input type="number" id="g_std" value="0.7" step="0.01"></div>
+        <div class="field"><label>난수 시드</label><input type="number" id="g_seed" value="42"></div>
+        <div class="field"><label>평균 이동 min</label><input type="number" id="g_smin" value="0" step="0.1"></div>
+        <div class="field"><label>평균 이동 max</label><input type="number" id="g_smax" value="1.5" step="0.1"></div>
+      </div>
+      <button class="btn" id="genVar">시뮬레이션 데이터 생성</button>
+    `;
+    document.getElementById('genVar').onclick = ()=>{
+      const opts = {
+        varName: document.getElementById('g_var').value,
+        sgName: document.getElementById('g_sg').value,
+        target: parseFloat(document.getElementById('g_tgt').value),
+        tolerance: parseFloat(document.getElementById('g_tol').value),
+        numSg: parseInt(document.getElementById('g_nsg').value),
+        sgSize: parseInt(document.getElementById('g_size').value),
+        sgStd: parseFloat(document.getElementById('g_std').value),
+        meanShiftMin: parseFloat(document.getElementById('g_smin').value),
+        meanShiftMax: parseFloat(document.getElementById('g_smax').value),
+        seed: parseInt(document.getElementById('g_seed').value),
+      };
+      state.variableData = generateValueData(opts);
+      navigate('data');
+    };
+  }
+}
+
+function handleVarCSV(e){
+  const file = e.target.files[0]; if(!file) return;
+  Papa.parse(file, { header:true, dynamicTyping:true, skipEmptyLines:true, complete: (res)=>{
+    const rows = res.data;
+    if(!rows.length){ alert('빈 CSV입니다.'); return; }
+    const cols = Object.keys(rows[0]);
+    const preview = document.getElementById('csvPreview');
+    preview.innerHTML = `
+      <div class="data-table">${renderDataTable(rows.slice(0,10))}</div>
+      <div class="grid g4" style="margin-top:8px">
+        <div class="field"><label>부분군 컬럼</label><select id="csvSg">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>측정값 컬럼</label><select id="csvVal">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>LSL</label><input type="number" id="csvLSL" value="0"></div>
+        <div class="field"><label>USL</label><input type="number" id="csvUSL" value="100"></div>
+      </div>
+      <button class="btn" id="applyCSV">이 데이터로 분석 시작</button>
+    `;
+    document.getElementById('csvVal').selectedIndex = cols.length>1?1:0;
+    document.getElementById('applyCSV').onclick = ()=>{
+      state.variableData = {
+        rows, sgCol: document.getElementById('csvSg').value,
+        valCol: document.getElementById('csvVal').value,
+        LSL: parseFloat(document.getElementById('csvLSL').value),
+        USL: parseFloat(document.getElementById('csvUSL').value),
+        title: file.name,
+      };
+      navigate('data');
+    };
+  } });
+}
+
+function renderAttributePanel(panel){
+  const ad = state.attributeData;
+  panel.innerHTML = `
+    <h3>계수형 데이터 입력</h3>
+    <p class="muted">예: 불량개수, 결함수. 한 행 = 한 검사단위(lot)의 결과.</p>
+    <div class="radio-group" id="attMode">
+      <label class="checked"><input type="radio" name="amode" value="ex" checked /> 기준 NP 예제 형식</label>
+      <label><input type="radio" name="amode" value="csv" /> CSV 업로드</label>
+      <label><input type="radio" name="amode" value="sim" /> 시뮬레이션 생성</label>
+    </div>
+    <div id="attModeBody"></div>
+    <h3>현재 적용된 데이터: ${esc(ad.title)}</h3>
+    <p class="muted">부분군 = <code>${esc(ad.sgCol)}</code>, 표본크기 = <code>${esc(ad.nCol)}</code>, 결함/불량 = <code>${esc(ad.defectCol)}</code>, 행 = ${ad.rows.length}</p>
+    <div class="data-table">${renderDataTable(ad.rows)}</div>
+  `;
+  document.getElementById('attMode').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#attMode label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    showAttMode(e.target.value);
+  });
+  showAttMode('ex');
+}
+
+function showAttMode(mode_){
+  const body = document.getElementById('attModeBody');
+  if(mode_==='ex'){
+    body.innerHTML = `
+      <div class="info-banner">예제 데이터 (계수형 NP). 50 lot × 300단위, p=0.02.</div>
+      <button class="btn" id="loadAttEx">예제 데이터 사용하기</button>
+    `;
+    document.getElementById('loadAttEx').onclick = ()=>{
+      state.attributeData = generateCountData({ numSg:50, sgSize:300, p:0.02, sgName:'Lot', varName:'Defectives' });
+      state.attributeData.title = 'LED 전구 불량 (기준 NP 예제)';
+      navigate('data');
+    };
+  } else if(mode_==='csv'){
+    body.innerHTML = `
+      <p class="muted">CSV 형식 예: Lot, sample_size, Defectives (3개 컬럼).</p>
+      <input type="file" id="csvFileAtt" accept=".csv" />
+      <div id="csvPreviewAtt"></div>
+    `;
+    document.getElementById('csvFileAtt').onchange = handleAttCSV;
+  } else {
+    body.innerHTML = `
+      <div class="grid g4">
+        <div class="field"><label>결함/불량 이름</label><input type="text" id="ag_var" value="Defectives"></div>
+        <div class="field"><label>부분군 이름</label><input type="text" id="ag_sg" value="Lot"></div>
+        <div class="field"><label>부분군 수</label><input type="number" id="ag_nsg" value="30"></div>
+        <div class="field"><label>부분군 크기</label><input type="number" id="ag_size" value="200"></div>
+        <div class="field"><label>결함률 p</label><input type="number" id="ag_p" value="0.02" step="0.005"></div>
+        <div class="field"><label>난수 시드</label><input type="number" id="ag_seed" value="42"></div>
+      </div>
+      <button class="btn" id="genAtt">시뮬레이션 데이터 생성</button>
+    `;
+    document.getElementById('genAtt').onclick = ()=>{
+      state.attributeData = generateCountData({
+        varName: document.getElementById('ag_var').value,
+        sgName: document.getElementById('ag_sg').value,
+        numSg: parseInt(document.getElementById('ag_nsg').value),
+        sgSize: parseInt(document.getElementById('ag_size').value),
+        p: parseFloat(document.getElementById('ag_p').value),
+        seed: parseInt(document.getElementById('ag_seed').value),
+      });
+      navigate('data');
+    };
+  }
+}
+
+function handleAttCSV(e){
+  const file = e.target.files[0]; if(!file) return;
+  Papa.parse(file, { header:true, dynamicTyping:true, skipEmptyLines:true, complete: (res)=>{
+    const rows = res.data;
+    if(!rows.length){ alert('빈 CSV입니다.'); return; }
+    const cols = Object.keys(rows[0]);
+    const preview = document.getElementById('csvPreviewAtt');
+    preview.innerHTML = `
+      <div class="data-table">${renderDataTable(rows.slice(0,10))}</div>
+      <div class="grid g3" style="margin-top:8px">
+        <div class="field"><label>부분군 컬럼</label><select id="ascsvSg">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>표본크기 컬럼</label><select id="ascsvN">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>결함/불량 컬럼</label><select id="ascsvD">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+      </div>
+      <button class="btn" id="applyAttCSV">이 데이터로 분석 시작</button>
+    `;
+    document.getElementById('ascsvN').selectedIndex = Math.min(1, cols.length-1);
+    document.getElementById('ascsvD').selectedIndex = Math.min(2, cols.length-1);
+    document.getElementById('applyAttCSV').onclick = ()=>{
+      state.attributeData = {
+        rows, sgCol: document.getElementById('ascsvSg').value,
+        nCol: document.getElementById('ascsvN').value,
+        defectCol: document.getElementById('ascsvD').value, title: file.name,
+      };
+      navigate('data');
+    };
+  }});
+}
+
+/* ===========================================================================
+ * 13. 페이지 - 공정능력분석
+ * =========================================================================== */
+function renderCapability(root){
+  const vd = state.variableData;
+  const norm = shapiroFrancia(vd.rows.map(r=>r[vd.valCol]));
+  const cap = computeCapability(vd.rows, vd.sgCol, vd.valCol, vd.LSL, vd.USL);
+  const grade = gradeCp(cap.Cpk);
+  const ppmL = expectedDefectRate(cap.xBar, cap.sigmaOverall, vd.LSL, vd.USL);
+  const ppmS = expectedDefectRate(cap.xBar, cap.sigmaWithin, vd.LSL, vd.USL);
+
+  root.innerHTML = `
+    <h2>🎯 2. 공정능력분석</h2>
+    <div class="info-banner">분석 대상: <strong>${esc(vd.title)}</strong> · LSL = ${vd.LSL}, USL = ${vd.USL}</div>
+
+    <details><summary>📘 기준 핵심 개념 (공정능력분석)</summary>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><strong>공정능력</strong> = 공정이 <em>관리상태(state of control, 우연원인만 존재)</em>일 때 규격을 만족시키는 능력.</li>
+        <li><strong>규격</strong> = USL(상한)·LSL(하한)·목표값 → 양품/불량을 구분하는 기준.</li>
+        <li><strong>Cp = (USL − LSL) / 6σ<sub>within</sub></strong> : 중심을 무시한 잠재 능력.</li>
+        <li><strong>Cpk = min[(USL − μ), (μ − LSL)] / 3σ<sub>within</sub></strong> : 중심 치우침을 반영한 실제 능력.</li>
+        <li><strong>Pp · Ppk</strong> : 같은 식에 σ<sub>overall</sub>(전체 표준편차) 사용 → 장기 성능.</li>
+        <li>σ<sub>within</sub> = 합동표준편차 / c4 (군내변동) · σ<sub>overall</sub> = 전체 표준편차 / c4 (군내+군간).</li>
+        <li>Cp ≫ Cpk → <em>편심(중심 이탈)</em>, Cp ≫ Pp → <em>군간 변동/드리프트</em> 의심.</li>
+      </ul>
+    </details>
+
+    <h3>① 정규성 검정 (Shapiro-Francia)</h3>
+    <div class="grid g3">
+      <div class="metric"><div class="label">검정통계량 W</div><div class="value">${norm.stat.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">p-value</div><div class="value">${norm.pValue.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">판정</div><div class="value">${norm.isNormal ? '✅ 정규성 만족' : '⚠️ 불만족'}</div></div>
+    </div>
+    <p class="muted">${norm.message}</p>
+    <details><summary>Q-Q Plot 보기</summary><div class="chart-wrap"><canvas id="capQQ"></canvas></div></details>
+
+    <h3>② 히스토그램 + 규격선</h3>
+    <div class="chart-wrap"><canvas id="capHist"></canvas></div>
+
+    <h3>③ 공정능력지수 계산</h3>
+    <div class="grid g4">
+      <div class="metric"><div class="label">Cp (단기)</div><div class="value">${cap.Cp.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Cpk</div><div class="value">${cap.Cpk.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Pp (장기)</div><div class="value">${cap.Pp.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">Ppk</div><div class="value">${cap.Ppk.toFixed(4)}</div></div>
+    </div>
+    <div class="grid g4" style="margin-top:8px">
+      <div class="metric"><div class="label">X̄</div><div class="value">${cap.xBar.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">σ_within</div><div class="value">${cap.sigmaWithin.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">σ_overall</div><div class="value">${cap.sigmaOverall.toFixed(4)}</div></div>
+      <div class="metric"><div class="label">σ_p (pooled)</div><div class="value">${cap.sigmaP.toFixed(4)}</div></div>
+    </div>
+
+    <h3>④ 등급 판정</h3>
+    <div class="${grade.grade==='2등급' ? 'warning-banner' : grade.grade.startsWith('3') || grade.grade.startsWith('4') ? 'danger-banner' : 'success-banner'}">
+      ${grade.icon} <strong>${grade.grade}</strong> (${grade.level}) — ${grade.judgment}<br>
+      <span style="font-size:12px">조치 권고: ${grade.action}</span>
+    </div>
+    <details><summary>등급 기준표 (산업 표준)</summary>
+      <table>
+        <thead><tr><th>등급</th><th>기준</th><th>수준</th><th>조치</th></tr></thead>
+        <tbody>
+          <tr><td>0등급</td><td>Cp ≥ 1.67</td><td>매우 충분</td><td>관리 단순화 검토</td></tr>
+          <tr><td>1등급</td><td>1.33 ≤ Cp &lt; 1.67</td><td>충분</td><td>현 상태 유지</td></tr>
+          <tr><td>2등급</td><td>1.00 ≤ Cp &lt; 1.33</td><td>보통</td><td>Cp 1 근접 시 주의</td></tr>
+          <tr><td>3등급</td><td>0.67 ≤ Cp &lt; 1.00</td><td>부족</td><td>선별·개선·관리 강화</td></tr>
+          <tr><td>4등급</td><td>Cp &lt; 0.67</td><td>매우 부족</td><td>즉각 원인 조사</td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <h3>⑤ 예상 불량률 (정규분포 가정)</h3>
+    <div class="grid g4">
+      <div class="metric"><div class="label">장기 PPM (σ_overall)</div><div class="value">${formatPPM(ppmL.ppm)}</div></div>
+      <div class="metric"><div class="label">단기 PPM (σ_within)</div><div class="value">${formatPPM(ppmS.ppm)}</div></div>
+      <div class="metric"><div class="label">USL 초과</div><div class="value">${(ppmL.pAbove*100).toFixed(4)}%</div></div>
+      <div class="metric"><div class="label">LSL 미만</div><div class="value">${(ppmL.pBelow*100).toFixed(4)}%</div></div>
+    </div>
+
+    <details><summary>부분군별 통계량 보기</summary>${renderSubgroupTable(vd)}</details>
+  `;
+
+  drawHistogramChart('capHist', vd, cap);
+  drawQQChart('capQQ', vd.rows.map(r=>r[vd.valCol]));
+}
+
+function renderSubgroupTable(vd){
+  const groups = groupBy(vd.rows, vd.sgCol);
+  let html = '<table><thead><tr><th>부분군</th><th>n</th><th>평균</th><th>표준편차</th><th>최소</th><th>최대</th></tr></thead><tbody>';
+  for(const [k, arr] of groups){
+    const vals = arr.map(r=>r[vd.valCol]);
+    html += `<tr><td>${esc(k)}</td><td>${vals.length}</td><td>${mean(vals).toFixed(4)}</td><td>${vals.length>1?std(vals,1).toFixed(4):'-'}</td><td>${Math.min(...vals).toFixed(2)}</td><td>${Math.max(...vals).toFixed(2)}</td></tr>`;
+  }
+  return html + '</tbody></table>';
+}
+
+/* ===========================================================================
+ * 14. 페이지 - SPC
+ * =========================================================================== */
+function renderSPC(root){
+  root.innerHTML = `
+    <h2>📈 3. 통계적공정관리 (SPC)</h2>
+    <details><summary>📘 기준 핵심 개념 (통계적공정관리)</summary>
+      <ul style="margin:6px 0 0;padding-left:18px">
+        <li><strong>관리도</strong> = 시간 순 데이터에 CL(중심선)·UCL/LCL(관리한계 ±3σ)을 그려 이상원인을 탐지.</li>
+        <li><strong>차트 선택</strong> — 계량형: n=1 → I-MR, 2≤n≤10 → X̄-R, n&gt;10 → X̄-s. 계수형: 불량개수 NP(n 일정)·P(n 가변), 결점수 C(n 일정)·U(n 가변).</li>
+        <li><strong>불편화 상수</strong> — A2·D3·D4(X̄-R), A3·B3·B4(X̄-s), d2(σ 추정)로 관리한계 계산.</li>
+        <li><strong>이상판정</strong> — Western Electric / Nelson Rules로 관리이탈 패턴 탐지(아래 표).</li>
+      </ul>
+    </details>
+    <div class="radio-group" id="spcTab">
+      <label class="checked"><input type="radio" name="spcTab" value="var" checked /> 📏 계량형 관리도</label>
+      <label><input type="radio" name="spcTab" value="att" /> 🔢 계수형 관리도</label>
+    </div>
+    <div id="spcBody"></div>
+    <details><summary>이상신호 룰(Western Electric Rules)</summary>
+      <table><thead><tr><th>룰</th><th>패턴</th><th>의미</th></tr></thead>
+      <tbody>
+        <tr><td>R1</td><td>1점이 관리한계(±3σ) 밖</td><td>즉시 원인 조사 필요</td></tr>
+        <tr><td>R2</td><td>9점 연속 중심선 한쪽</td><td>평균 이동(shift)</td></tr>
+        <tr><td>R3</td><td>6점 연속 단조 증가/감소</td><td>공구 마모, 트렌드</td></tr>
+        <tr><td>R4</td><td>14점 연속 alternation</td><td>두 원인 교대 작용</td></tr>
+        <tr><td>R5</td><td>3점 중 2점이 ±2σ 밖</td><td>분산 증가/평균 이동</td></tr>
+        <tr><td>R6</td><td>5점 중 4점이 ±1σ 밖</td><td>작은 평균 이동</td></tr>
+      </tbody></table>
+    </details>
+  `;
+  document.getElementById('spcTab').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#spcTab label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    renderSPCBody(e.target.value);
+  });
+  renderSPCBody('var');
+}
+
+function renderSPCBody(which){
+  const body = document.getElementById('spcBody');
+  destroyAllCharts();
+  if(which === 'var') renderSPCVar(body);
+  else renderSPCAtt(body);
+}
+
+function renderSPCVar(body){
+  const vd = state.variableData;
+  const sgSizes = Array.from(groupBy(vd.rows, vd.sgCol).values()).map(a=>a.length);
+  const nMode = mode(sgSizes);
+  const rec = nMode===1 ? 'I-MR' : nMode<=10 ? 'Xbar-R' : 'Xbar-s';
+
+  body.innerHTML = `
+    <div class="info-banner">분석 대상: <strong>${esc(vd.title)}</strong> · 부분군 크기 n = ${nMode} → 권장 차트: <strong>${rec}</strong></div>
+    <div class="radio-group" id="varKind">
+      <label class="${rec==='Xbar-R'?'checked':''}"><input type="radio" name="vkind" value="Xbar-R" ${rec==='Xbar-R'?'checked':''} /> Xbar-R</label>
+      <label class="${rec==='Xbar-s'?'checked':''}"><input type="radio" name="vkind" value="Xbar-s" ${rec==='Xbar-s'?'checked':''} /> Xbar-s</label>
+      <label class="${rec==='I-MR'?'checked':''}"><input type="radio" name="vkind" value="I-MR" ${rec==='I-MR'?'checked':''} /> I-MR</label>
+    </div>
+    <div id="varChartArea"></div>
+  `;
+  document.getElementById('varKind').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#varKind label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    drawSPCVar(e.target.value);
+  });
+  drawSPCVar(rec);
+}
+
+function drawSPCVar(kind){
+  destroyAllCharts();
+  const area = document.getElementById('varChartArea');
+  const vd = state.variableData;
+  let pair;
+  try {
+    if(kind==='Xbar-R') pair = makeXbarR(vd.rows, vd.sgCol, vd.valCol);
+    else if(kind==='Xbar-s') pair = makeXbarS(vd.rows, vd.sgCol, vd.valCol);
+    else pair = makeIMR(vd.rows, vd.sgCol, vd.valCol, state.imrWindow);
+  } catch(e){
+    area.innerHTML = `<div class="danger-banner">${esc(e.message)}</div>`;
+    return;
+  }
+  const summary = summarizeSignals(pair);
+  let summaryHtml;
+  if(summary.isInControl){
+    summaryHtml = `<div class="success-banner">✅ 통계적 관리상태입니다.</div>`;
+  } else {
+    summaryHtml = `<div class="danger-banner">🔴 이상신호 ${summary.details.length}건 발생 → 관리상태 아님.</div>
+      <details open><summary>이상신호 상세</summary><ul>${
+        summary.details.map(d=>`<li><strong>[${d.chart}] ${d.rule}</strong> @ ${d.indices.join(', ')} - ${d.description}</li>`).join('')
+      }</ul></details>`;
+  }
+  const tableRows = pair.charts.map(c=>{
+    const cl = typeof c.CL==='number'?c.CL:mean(c.CL);
+    const ucl = typeof c.UCL==='number'?c.UCL:mean(c.UCL);
+    const lcl = typeof c.LCL==='number'?c.LCL:mean(c.LCL);
+    return `<tr><td>${c.name}</td><td>${cl.toFixed(4)}</td><td>${ucl.toFixed(4)}</td><td>${lcl.toFixed(4)}</td></tr>`;
+  }).join('');
+  area.innerHTML = `
+    ${summaryHtml}
+    ${pair.charts.map((c,i)=>`<div class="card" style="margin-top:8px"><h3 style="margin-top:0">${c.name} Chart</h3><div class="chart-wrap"><canvas id="spcChart${i}"></canvas></div></div>`).join('')}
+    <h3>관리한계 수치</h3>
+    <table><thead><tr><th>차트</th><th>CL</th><th>UCL</th><th>LCL</th></tr></thead><tbody>${tableRows}</tbody></table>
+  `;
+  pair.charts.forEach((c,i)=>drawSingleControlChart('spcChart'+i, c));
+}
+
+function renderSPCAtt(body){
+  const ad = state.attributeData;
+  const ns = ad.rows.map(r=>r[ad.nCol]);
+  const constant = new Set(ns).size === 1;
+  body.innerHTML = `
+    <div class="info-banner">분석 대상: <strong>${esc(ad.title)}</strong> · 표본크기 ${constant?'고정 (NP/C 적합)':'가변 (P/U 적합)'}</div>
+    <div class="radio-group" id="attKind">
+      <label class="${constant?'checked':''}"><input type="radio" name="akind" value="NP" ${constant?'checked':''} /> NP (불량개수)</label>
+      <label class="${!constant?'checked':''}"><input type="radio" name="akind" value="P" ${!constant?'checked':''} /> P (불량률)</label>
+      <label><input type="radio" name="akind" value="C" /> C (결함수)</label>
+      <label><input type="radio" name="akind" value="U" /> U (단위당 결함수)</label>
+    </div>
+    <div id="attChartArea"></div>
+  `;
+  document.getElementById('attKind').addEventListener('change', e=>{
+    const labels = document.querySelectorAll('#attKind label');
+    labels.forEach(l=>l.classList.remove('checked'));
+    e.target.closest('label').classList.add('checked');
+    drawSPCAtt(e.target.value);
+  });
+  drawSPCAtt(constant ? 'NP' : 'P');
+}
+
+function drawSPCAtt(kind){
+  destroyAllCharts();
+  const area = document.getElementById('attChartArea');
+  const ad = state.attributeData;
+  let pair;
+  try {
+    if(kind==='NP') pair = makeNP(ad.rows, ad.sgCol, ad.nCol, ad.defectCol);
+    else if(kind==='P') pair = makeP(ad.rows, ad.sgCol, ad.nCol, ad.defectCol);
+    else if(kind==='C') pair = makeC(ad.rows, ad.sgCol, ad.defectCol);
+    else pair = makeU(ad.rows, ad.sgCol, ad.nCol, ad.defectCol);
+  } catch(e){ area.innerHTML = `<div class="danger-banner">${esc(e.message)}</div>`; return; }
+  const summary = summarizeSignals(pair);
+  let summaryHtml;
+  if(summary.isInControl){
+    summaryHtml = `<div class="success-banner">✅ 통계적 관리상태입니다.</div>`;
+  } else {
+    summaryHtml = `<div class="danger-banner">🔴 이상신호 ${summary.details.length}건 발생.</div>
+      <details open><summary>이상신호 상세</summary><ul>${
+        summary.details.map(d=>`<li><strong>[${d.chart}] ${d.rule}</strong> @ ${d.indices.join(', ')} - ${d.description}</li>`).join('')
+      }</ul></details>`;
+  }
+  const c = pair.charts[0];
+  const cl = typeof c.CL==='number'?c.CL:mean(c.CL);
+  const ucl = typeof c.UCL==='number'?c.UCL:mean(c.UCL);
+  const lcl = typeof c.LCL==='number'?c.LCL:mean(c.LCL);
+  area.innerHTML = `
+    ${summaryHtml}
+    <div class="card" style="margin-top:8px"><h3 style="margin-top:0">${c.name} Chart</h3><div class="chart-wrap"><canvas id="spcAttChart"></canvas></div></div>
+    <h3>관리한계 수치 (평균)</h3>
+    <table><thead><tr><th>차트</th><th>CL</th><th>UCL</th><th>LCL</th></tr></thead>
+    <tbody><tr><td>${c.name}</td><td>${cl.toFixed(4)}</td><td>${ucl.toFixed(4)}</td><td>${lcl.toFixed(4)}</td></tr></tbody></table>
+  `;
+  drawSingleControlChart('spcAttChart', c);
+}
+
+/* ===========================================================================
+ * 14b. 페이지 - 개선효과·비교 분석 (기준 08·09 개념 기반)
+ * =========================================================================== */
+function makeBaseline(after){
+  const mid = (after.LSL + after.USL) / 2;
+  const tol = (after.USL - after.LSL) / 2;
+  const d = generateValueData({
+    varName: after.valCol, sgName: after.sgCol,
+    target: mid, tolerance: tol, numSg: 8, sgSize: 5,
+    sgStd: tol * 0.44, meanShiftMin: -tol * 0.30, meanShiftMax: tol * 0.30, seed: 7,
+  });
+  d.LSL = after.LSL; d.USL = after.USL;
+  d.title = '기준(Before) · 가상 baseline';
+  return d;
+}
+
+function cmpRow(name, b, a){
+  const d = a - b;
+  return `<tr><td>${name}</td><td>${b.toFixed(4)}</td><td>${a.toFixed(4)}</td>
+          <td>${d>=0?'+':''}${d.toFixed(4)}</td></tr>`;
+}
+
+function renderCompare(root){
+  const after = state.variableData, before = state.compareData;
+  root.innerHTML = `
+    <h2>📊 4. 개선효과·비교 분석</h2>
+    <div class="info-banner">두 데이터셋의 <strong>공정능력(Cp·Cpk·Pp·Ppk)</strong>과 <strong>관리상태</strong>를 비교합니다.
+      공정 개선 전/후, 설비 교체 전/후 평가에 활용 (기준 08·09 개념 기반).</div>
+    <div class="card">
+      <h3 style="margin-top:0">비교 대상 설정</h3>
+      <div class="grid g2">
+        <div class="metric"><div class="label">현재 (After) — '데이터 입력'의 계량형 데이터</div>
+          <div class="value" style="font-size:15px">${esc(after.title)}</div>
+          <div class="muted">LSL ${after.LSL} · USL ${after.USL} · 행 ${after.rows.length}</div></div>
+        <div class="metric"><div class="label">기준 (Before)</div>
+          <div class="value" style="font-size:15px">${before?esc(before.title):'미설정'}</div>
+          <div class="muted">${before?`LSL ${before.LSL} · USL ${before.USL} · 행 ${before.rows.length}`:'아래 버튼으로 설정하세요.'}</div></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="snapBaseline">현재 데이터를 '기준(Before)'으로 저장</button>
+        <button class="btn btn-secondary" id="simBaseline">기준 자동 생성(산포 큰 baseline)</button>
+        <button class="btn btn-secondary" id="csvBaselineBtn">기준 CSV 업로드</button>
+      </div>
+      <input type="file" id="csvBaseline" accept=".csv" style="display:none" />
+      <div id="csvBaselinePreview"></div>
+    </div>
+    <div id="compareBody"></div>
+  `;
+  document.getElementById('snapBaseline').onclick = ()=>{
+    state.compareData = JSON.parse(JSON.stringify(state.variableData));
+    state.compareData.title = (state.variableData.title||'데이터') + ' (기준 스냅샷)';
+    navigate('compare');
+  };
+  document.getElementById('simBaseline').onclick = ()=>{ state.compareData = makeBaseline(state.variableData); navigate('compare'); };
+  document.getElementById('csvBaselineBtn').onclick = ()=>document.getElementById('csvBaseline').click();
+  document.getElementById('csvBaseline').onchange = handleBaselineCSV;
+  renderCompareBody();
+}
+
+function handleBaselineCSV(e){
+  const file = e.target.files[0]; if(!file) return;
+  Papa.parse(file, { header:true, dynamicTyping:true, skipEmptyLines:true, complete:(res)=>{
+    const rows = res.data; if(!rows.length){ alert('빈 CSV입니다.'); return; }
+    const cols = Object.keys(rows[0]);
+    document.getElementById('csvBaselinePreview').innerHTML = `
+      <div class="data-table" style="margin-top:8px">${renderDataTable(rows.slice(0,8))}</div>
+      <div class="grid g4" style="margin-top:8px">
+        <div class="field"><label>부분군 컬럼</label><select id="bSg">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>측정값 컬럼</label><select id="bVal">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>LSL</label><input type="number" id="bLSL" value="${state.variableData.LSL}"></div>
+        <div class="field"><label>USL</label><input type="number" id="bUSL" value="${state.variableData.USL}"></div>
+      </div>
+      <button class="btn" id="bApply">이 데이터를 기준(Before)으로 사용</button>`;
+    document.getElementById('bVal').selectedIndex = cols.length>1?1:0;
+    document.getElementById('bApply').onclick = ()=>{
+      state.compareData = { rows, sgCol:document.getElementById('bSg').value,
+        valCol:document.getElementById('bVal').value,
+        LSL:parseFloat(document.getElementById('bLSL').value),
+        USL:parseFloat(document.getElementById('bUSL').value), title:file.name+' (기준)' };
+      navigate('compare');
+    };
+  }});
+}
+
+function renderCompareBody(){
+  const body = document.getElementById('compareBody');
+  const after = state.variableData, before = state.compareData;
+  if(!before){ body.innerHTML = '<div class="warning-banner">기준(Before) 데이터가 없습니다. 위 버튼으로 설정하세요.</div>'; return; }
+  const ca = computeCapability(after.rows, after.sgCol, after.valCol, after.LSL, after.USL);
+  const cb = computeCapability(before.rows, before.sgCol, before.valCol, before.LSL, before.USL);
+  const ppmA = expectedDefectRate(ca.xBar, ca.sigmaOverall, after.LSL, after.USL).ppm;
+  const ppmB = expectedDefectRate(cb.xBar, cb.sigmaOverall, before.LSL, before.USL).ppm;
+  const gA = gradeCp(ca.Cpk), gB = gradeCp(cb.Cpk);
+  const ppmRed = ppmB>0 ? (1 - ppmA/ppmB)*100 : 0;
+  const delta = x => `<div class="delta" style="color:${x>=0?'var(--success)':'var(--danger)'}">${x>=0?'+':''}${x.toFixed(3)}</div>`;
+  const pairB = makeIMR(before.rows, before.sgCol, before.valCol, 2);
+  const pairA = makeIMR(after.rows, after.sgCol, after.valCol, 2);
+  const sB = summarizeSignals(pairB), sA = summarizeSignals(pairA);
+
+  body.innerHTML = `
+    <h3>개선 효과 요약</h3>
+    <div class="grid g4">
+      <div class="metric"><div class="label">Cpk</div><div class="value">${ca.Cpk.toFixed(3)}</div>${delta(ca.Cpk-cb.Cpk)}</div>
+      <div class="metric"><div class="label">Ppk</div><div class="value">${ca.Ppk.toFixed(3)}</div>${delta(ca.Ppk-cb.Ppk)}</div>
+      <div class="metric"><div class="label">예상 불량률(ppm)</div><div class="value">${formatPPM(ppmA)}</div>
+        <div class="delta" style="color:${ppmA<=ppmB?'var(--success)':'var(--danger)'}">${ppmA-ppmB>=0?'+':''}${formatPPM(ppmA-ppmB)}</div></div>
+      <div class="metric"><div class="label">등급</div><div class="value" style="font-size:16px">${gA.icon} ${gA.grade}</div><div class="muted">전: ${gB.grade}</div></div>
+    </div>
+    <div class="${ppmRed>=0?'success-banner':'danger-banner'}">불량률 <strong>${Math.abs(ppmRed).toFixed(1)}% ${ppmRed>=0?'감소':'증가'}</strong> · Cpk <strong>${cb.Cpk.toFixed(2)} → ${ca.Cpk.toFixed(2)}</strong></div>
+
+    <div class="grid g2">
+      <div class="card"><h3 style="margin-top:0">공정능력지수 비교</h3><div class="chart-wrap"><canvas id="cmpBars"></canvas></div></div>
+      <div class="card"><h3 style="margin-top:0">분포 비교 (규격선 포함)</h3><div class="chart-wrap"><canvas id="cmpHist"></canvas></div></div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin-top:0">예상 불량률(ppm) 비교</h3><div class="chart-wrap short"><canvas id="cmpPpm"></canvas></div></div>
+      <div class="card"><h3 style="margin-top:0">종합 역량 레이더</h3><div class="chart-wrap"><canvas id="cmpRadar"></canvas></div></div>
+    </div>
+
+    <h3>관리도 비교 (I 관리도)</h3>
+    <div class="grid g2">
+      <div class="card"><h3 style="margin-top:0">기준(Before) ${sB.isInControl?'✅ 관리상태':'🔴 이상 '+sB.details.length+'건'}</h3><div class="chart-wrap"><canvas id="cmpCtrlB"></canvas></div></div>
+      <div class="card"><h3 style="margin-top:0">현재(After) ${sA.isInControl?'✅ 관리상태':'🔴 이상 '+sA.details.length+'건'}</h3><div class="chart-wrap"><canvas id="cmpCtrlA"></canvas></div></div>
+    </div>
+
+    <h3>상세 비교표</h3>
+    <table><thead><tr><th>지표</th><th>기준(Before)</th><th>현재(After)</th><th>변화</th></tr></thead><tbody>
+      ${cmpRow('X̄', cb.xBar, ca.xBar)}
+      ${cmpRow('σ_within', cb.sigmaWithin, ca.sigmaWithin)}
+      ${cmpRow('σ_overall', cb.sigmaOverall, ca.sigmaOverall)}
+      ${cmpRow('Cp', cb.Cp, ca.Cp)}
+      ${cmpRow('Cpk', cb.Cpk, ca.Cpk)}
+      ${cmpRow('Pp', cb.Pp, ca.Pp)}
+      ${cmpRow('Ppk', cb.Ppk, ca.Ppk)}
+      <tr><td>예상 불량률(ppm)</td><td>${formatPPM(ppmB)}</td><td>${formatPPM(ppmA)}</td><td>${ppmA-ppmB>=0?'+':''}${formatPPM(ppmA-ppmB)}</td></tr>
+    </tbody></table>
+  `;
+  drawCompareBars('cmpBars', cb, ca);
+  drawCompareHist('cmpHist', before, after);
+  drawComparePpm('cmpPpm', ppmB, ppmA);
+  drawCompareRadar('cmpRadar', cb, ca);
+  drawSingleControlChart('cmpCtrlB', pairB.charts[0]);
+  drawSingleControlChart('cmpCtrlA', pairA.charts[0]);
+}
+
+function drawCompareBars(id, cb, ca){
+  chartIn(id, { type:'bar',
+    data:{ labels:['Cp','Cpk','Pp','Ppk'], datasets:[
+      { label:'기준(Before)', data:[cb.Cp,cb.Cpk,cb.Pp,cb.Ppk], backgroundColor:'rgba(207,34,46,0.55)', borderColor:'#cf222e', borderWidth:1 },
+      { label:'현재(After)', data:[ca.Cp,ca.Cpk,ca.Pp,ca.Ppk], backgroundColor:'rgba(31,111,235,0.6)', borderColor:'#1f6feb', borderWidth:1 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top'}, annotation:{ annotations:{
+        t133:{ type:'line', yMin:1.33, yMax:1.33, borderColor:'#1a7f37', borderWidth:2, borderDash:[6,4], label:{display:true,content:'1.33 우수',position:'end',backgroundColor:'#1a7f37'} },
+        t1:{ type:'line', yMin:1, yMax:1, borderColor:'#9a6700', borderWidth:1, borderDash:[3,3], label:{display:true,content:'1.00 최소',position:'end',backgroundColor:'#9a6700'} },
+      }}},
+      scales:{ y:{ beginAtZero:true, title:{display:true,text:'지수'} } } }
+  });
+}
+
+function drawCompareHist(id, before, after){
+  const va = after.rows.map(r=>r[after.valCol]).filter(v=>!isNaN(v));
+  const vb = before.rows.map(r=>r[before.valCol]).filter(v=>!isNaN(v));
+  const all = va.concat(vb, [after.LSL, after.USL]);
+  const minV = Math.min(...all), maxV = Math.max(...all), span = (maxV-minV)||1;
+  const lo = minV - span*0.08, hi = maxV + span*0.08, nbins = 24, binW = (hi-lo)/nbins;
+  const binize = vals => { const b = new Array(nbins).fill(0); for(const v of vals){ let i = Math.floor((v-lo)/binW); i = Math.max(0,Math.min(nbins-1,i)); b[i]++; } return b; };
+  const labels = Array.from({length:nbins}, (_,i)=>(lo+(i+0.5)*binW).toFixed(1));
+  chartIn(id, { type:'bar',
+    data:{ labels, datasets:[
+      { label:'기준(Before)', data:binize(vb), backgroundColor:'rgba(207,34,46,0.45)', borderColor:'#cf222e', borderWidth:1 },
+      { label:'현재(After)', data:binize(va), backgroundColor:'rgba(31,111,235,0.5)', borderColor:'#1f6feb', borderWidth:1 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{position:'top'}, annotation:{ annotations:{
+        lsl:{ type:'line', xMin:(after.LSL-lo)/binW-0.5, xMax:(after.LSL-lo)/binW-0.5, borderColor:'#cf222e', borderWidth:2, borderDash:[6,4], label:{display:true,content:'LSL',position:'start',backgroundColor:'#cf222e'} },
+        usl:{ type:'line', xMin:(after.USL-lo)/binW-0.5, xMax:(after.USL-lo)/binW-0.5, borderColor:'#cf222e', borderWidth:2, borderDash:[6,4], label:{display:true,content:'USL',position:'start',backgroundColor:'#cf222e'} },
+      }}},
+      scales:{ x:{ title:{display:true,text:after.valCol}, ticks:{maxRotation:0,autoSkip:true} }, y:{ beginAtZero:true, title:{display:true,text:'count'} } } }
+  });
+}
+
+function drawComparePpm(id, pb, pa){
+  chartIn(id, { type:'bar',
+    data:{ labels:['기준(Before)','현재(After)'], datasets:[
+      { label:'예상 불량률(ppm)', data:[pb,pa], backgroundColor:['rgba(207,34,46,0.6)','rgba(31,111,235,0.65)'], borderColor:['#cf222e','#1f6feb'], borderWidth:1 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, title:{display:true,text:'ppm'} } } }
+  });
+}
+
+function drawCompareRadar(id, cb, ca){
+  const vec = c => [c.Cp, c.Cpk, c.Pp, c.Ppk, (c.Cpk*3)/2];
+  chartIn(id, { type:'radar',
+    data:{ labels:['Cp','Cpk','Pp','Ppk','σ수준/2'], datasets:[
+      { label:'기준(Before)', data:vec(cb), backgroundColor:'rgba(207,34,46,0.2)', borderColor:'#cf222e', pointBackgroundColor:'#cf222e' },
+      { label:'현재(After)', data:vec(ca), backgroundColor:'rgba(31,111,235,0.25)', borderColor:'#1f6feb', pointBackgroundColor:'#1f6feb' },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{ r:{ suggestedMin:0, suggestedMax:2 } } }
+  });
+}
+
+/* ===========================================================================
+ * 15. 페이지 - 기준 기반 검증
+ * =========================================================================== */
+const TEST_CASES = [
+  { name:'불편화 상수표 d2/d3/d4', desc:'d2(5)=2.326, d3(5)=0.8641, d4(5)=2.257 등 표 값 일치',
+    fn: ()=>{
+      assertClose(d2(5), 2.326, 1e-3);
+      assertClose(d3(5), 0.8641, 1e-3);
+      assertClose(d4(5), 2.257, 1e-3);
+      assertClose(d2(10), 3.078, 1e-3);
+      assertClose(d3(20), 0.7287, 1e-3);
+    }
+  },
+  { name:'c4(20) = 0.9869', desc:'감마함수 기반 c4(n) 계산',
+    fn: ()=>{ assertClose(c4(20), 0.9869, 1e-3); }
+  },
+  { name:'SPC 표준 상수 A2/D3/D4/B4/A3', desc:'unbiased_coefficient() 호출 결과와 일치',
+    fn: ()=>{
+      assertClose(A2(5), 0.577, 5e-3);
+      assertClose(D3(8), 0.136, 5e-3);
+      assertClose(A2(4), 0.729, 5e-3);
+      assertClose(D4(2), 3.267, 5e-3);
+      assertClose(B4(5), 2.089, 5e-3);
+      assertClose(A3(5), 1.427, 5e-3);
+    }
+  },
+  { name:'예제 - 전체 평균 X̄ = 3535.1447', desc:'표준 기준',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.xBar, 3535.1447, 1e-3); }
+  },
+  { name:'예제 - σ_within = 127.7392', desc:'합동 표준편차 + c4 보정',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.sigmaWithin, 127.7392, 1e-2); }
+  },
+  { name:'예제 - σ_overall = 152.0920', desc:'전체 표준편차 / c4(30)',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.sigmaOverall, 152.0920, 1e-2); }
+  },
+  { name:'예제 - Cp = 1.3047 🎯', desc:'(USL-LSL)/(6·σ_within)',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.Cp, 1.3047, 1e-3); }
+  },
+  { name:'예제 - Cpk = 1.2130 🎯', desc:'중심 치우침 반영한 단기 공정능력',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.Cpk, 1.2130, 1e-3); }
+  },
+  { name:'예제 - Pp = 1.0958 🎯', desc:'장기 공정성능',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.Pp, 1.0958, 1e-3); }
+  },
+  { name:'예제 - Ppk = 1.0188 🎯', desc:'중심 치우침 반영한 장기 성능',
+    fn: ()=>{ const {rows,sgCol,valCol,LSL,USL}=loadPVCExample(); const c=computeCapability(rows,sgCol,valCol,LSL,USL); assertClose(c.Ppk, 1.0188, 1e-3); }
+  },
+  { name:'예제 - 정규성 만족 판정 (p > 0.05)', desc:'정규성 검정(Shapiro 계열, 보조)',
+    fn: ()=>{ const {rows,valCol}=loadPVCExample(); const n=shapiroFrancia(rows.map(r=>r[valCol])); assert(n.isNormal, `정규성 만족이어야 함, p=${n.pValue.toFixed(4)}`); }
+  },
+  { name:'등급 판정 임계값', desc:'Cp 1.67/1.33/1.00/0.67 경계',
+    fn: ()=>{
+      assertEq(gradeCp(2.0).grade, '0등급');
+      assertEq(gradeCp(1.5).grade, '1등급');
+      assertEq(gradeCp(1.1).grade, '2등급');
+      assertEq(gradeCp(0.8).grade, '3등급');
+      assertEq(gradeCp(0.4).grade, '4등급');
+    }
+  },
+  { name:'예상 불량률: 정규분포 ±3σ ≈ 2700 ppm', desc:'정규분포 가정 검증',
+    fn: ()=>{ const r=expectedDefectRate(0,1,-3,3); assertClose(r.total, 0.0027, 1e-3); assertClose(r.ppm, 2700, 10); }
+  },
+  { name:'Xbar-R 차트 수식', desc:'X̄̄ ± A2·R̄, D4·R̄, D3·R̄',
+    fn: ()=>{
+      const rows=[]; for(let s=1;s<=5;s++){ for(let i=0;i<5;i++){ rows.push({Lot:s, x: 40 + (((s*7+i*3)%11)-5)*0.4}); } }
+      const pair = makeXbarR(rows, 'Lot', 'x');
+      // 직접 계산값과 비교
+      const groups = groupBy(rows,'Lot');
+      const means = Array.from(groups.values()).map(arr=>mean(arr.map(r=>r.x)));
+      const Rs = Array.from(groups.values()).map(arr=>Math.max(...arr.map(r=>r.x))-Math.min(...arr.map(r=>r.x)));
+      const xbarbar = mean(means), rbar = mean(Rs);
+      assertClose(pair.charts[0].CL, xbarbar, 1e-8);
+      assertClose(pair.charts[0].UCL, xbarbar + A2(5)*rbar, 1e-8);
+      assertClose(pair.charts[1].UCL, D4(5)*rbar, 1e-8);
+    }
+  },
+  { name:'NP 차트 수식', desc:'np̄ ± 3·√(np̄(1-p̄))',
+    fn: ()=>{
+      const rows=[]; for(let s=1;s<=20;s++){ rows.push({Lot:s, sample_size:300, Defectives: 5 + (s%4)}); }
+      const pair = makeNP(rows,'Lot','sample_size','Defectives');
+      const sumD = sum(rows.map(r=>r.Defectives));
+      const sumN = sum(rows.map(r=>r.sample_size));
+      const npbar = sumD/20, pbar = sumD/sumN;
+      assertClose(pair.charts[0].CL, npbar, 1e-8);
+      assertClose(pair.charts[0].UCL, npbar + 3*Math.sqrt(npbar*(1-pbar)), 1e-8);
+    }
+  },
+  { name:'P 차트 수식', desc:'p̄ ± 3·√(p̄(1-p̄)/n_i) (가변 n_i)',
+    fn: ()=>{
+      const rows = [{Lot:1,n:200,d:4},{Lot:2,n:250,d:6},{Lot:3,n:300,d:7}];
+      const pair = makeP(rows,'Lot','n','d');
+      const pbar = (4+6+7)/(200+250+300);
+      assertClose(pair.charts[0].CL, pbar, 1e-8);
+    }
+  },
+  { name:'C 차트 수식', desc:'c̄ ± 3·√c̄',
+    fn: ()=>{
+      const rows=[]; for(let s=1;s<=10;s++) rows.push({Lot:s, d: 3 + (s%3)});
+      const pair = makeC(rows,'Lot','d');
+      const cbar = mean(rows.map(r=>r.d));
+      assertClose(pair.charts[0].CL, cbar, 1e-8);
+      assertClose(pair.charts[0].UCL, cbar + 3*Math.sqrt(cbar), 1e-8);
+    }
+  },
+  { name:'이상신호 R1: 관리한계 밖 탐지', desc:'마지막 부분군에 큰 평균 이동 시 R1 점화',
+    fn: ()=>{
+      const rows=[]; const rng=mulberry32(0);
+      for(let s=1;s<=9;s++) for(let i=0;i<5;i++) rows.push({sg:s, x: 50 + normalInverseCDF(rng())*1});
+      for(let i=0;i<5;i++) rows.push({sg:10, x: 100 + normalInverseCDF(rng())*1});
+      const pair = makeXbarR(rows, 'sg', 'x');
+      assert(pair.charts[0].signals.R1.includes(10), 'R1 should fire for sg=10');
+    }
+  },
+];
+
+function assertClose(actual, expected, tol){
+  if(Math.abs(actual - expected) > tol){
+    throw new Error(`expected ${expected}, got ${actual} (diff ${(actual-expected).toExponential(3)})`);
+  }
+}
+function assertEq(actual, expected){ if(actual !== expected) throw new Error(`expected ${expected}, got ${actual}`); }
+function assert(cond, msg){ if(!cond) throw new Error(msg||'assertion failed'); }
+
+function renderValidation(root){
+  root.innerHTML = `
+    <h2>🧪 5. 기준 기반 검증</h2>
+    <p class="muted">기준 결과값과 본 앱의 계산이 일치하는지 ${TEST_CASES.length}개 항목을 자동 검증합니다.</p>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0">예제 데이터</h3>
+        <table>
+          <tr><td>전체 평균 X̄</td><td>3535.1447</td></tr>
+          <tr><td>σ_within</td><td>127.7392</td></tr>
+          <tr><td>σ_overall</td><td>152.0920</td></tr>
+          <tr><td><strong>Cp</strong></td><td><strong>1.3047</strong></td></tr>
+          <tr><td><strong>Cpk</strong></td><td><strong>1.2130</strong></td></tr>
+          <tr><td><strong>Pp</strong></td><td><strong>1.0958</strong></td></tr>
+          <tr><td><strong>Ppk</strong></td><td><strong>1.0188</strong></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">불편화 상수</h3>
+        <table>
+          <tr><td>d2(5)</td><td>2.326</td></tr>
+          <tr><td>d3(5)</td><td>0.8641</td></tr>
+          <tr><td>d4(5)</td><td>2.257</td></tr>
+          <tr><td>c4(20)</td><td>0.9869</td></tr>
+          <tr><td>A2(5)</td><td>0.577</td></tr>
+          <tr><td>D3(8)</td><td>0.136</td></tr>
+          <tr><td>D4(2)</td><td>3.267</td></tr>
+          <tr><td>B4(5)</td><td>2.089</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <h3>테스트 실행</h3>
+    <button class="btn" id="runTests">전체 테스트 실행</button>
+    <div id="testResults" style="margin-top:12px"></div>
+  `;
+  document.getElementById('runTests').onclick = runAllTests;
+  // 자동 실행
+  setTimeout(runAllTests, 100);
+}
+
+function runAllTests(){
+  const out = document.getElementById('testResults');
+  out.innerHTML = '';
+  const results = [];
+  for(const tc of TEST_CASES){
+    try { tc.fn(); results.push({ ...tc, status:'PASS', err:null }); }
+    catch(e){ results.push({ ...tc, status:'FAIL', err: e.message }); }
+  }
+  const nPass = results.filter(r=>r.status==='PASS').length;
+  const summaryClass = nPass===results.length ? 'success-banner' : 'danger-banner';
+  let html = `<div class="${summaryClass}"><strong>총 ${results.length}개 중 ${nPass}개 통과, ${results.length-nPass}개 실패</strong></div>`;
+  html += results.map(r=>`
+    <div class="test-row ${r.status==='PASS'?'pass':'fail'}">
+      <span class="icon">${r.status==='PASS' ? '✅' : '❌'}</span>
+      <div class="body">
+        <div class="label">${esc(r.name)}</div>
+        <div class="desc">${esc(r.desc)}</div>
+        ${r.err ? `<div class="err">ERROR: ${esc(r.err)}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+  html += `<div style="margin-top:12px"><button class="btn-secondary btn" id="downloadReport">검증 보고서 다운로드 (.txt)</button></div>`;
+  out.innerHTML = html;
+  document.getElementById('downloadReport').onclick = ()=>{
+    let report = `공정능력분석 & SPC 웹앱 (HTML 단일파일 버전)\n검증 보고서\n${'='.repeat(60)}\n\n총 테스트: ${results.length}\n통과: ${nPass}\n실패: ${results.length-nPass}\n\n`;
+    for(const r of results){
+      report += `[${r.status}] ${r.name}\n        ${r.desc}\n`;
+      if(r.err) report += `        ERROR: ${r.err}\n`;
+      report += '\n';
+    }
+    const blob = new Blob([report], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'qc_webapp_html_validation_report.txt';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  };
+}
+
+/* ===========================================================================
+ * 16. 차트 헬퍼
+ * =========================================================================== */
+function drawHistogramChart(canvasId, vd, cap){
+  const vals = vd.rows.map(r=>r[vd.valCol]);
+  const minV = Math.min(...vals, vd.LSL), maxV = Math.max(...vals, vd.USL);
+  const span = maxV - minV;
+  const lo = minV - span*0.1, hi = maxV + span*0.1;
+  const nbins = 24;
+  const binW = (hi - lo) / nbins;
+  const bins = new Array(nbins).fill(0);
+  for(const v of vals){
+    let idx = Math.floor((v - lo) / binW);
+    if(idx < 0) idx = 0;
+    if(idx >= nbins) idx = nbins - 1;
+    bins[idx]++;
+  }
+  const labels = Array.from({length:nbins}, (_,i)=>(lo + (i+0.5)*binW).toFixed(1));
+  const fitX = Array.from({length:nbins}, (_,i)=>lo + (i+0.5)*binW);
+  const fit = fitX.map(x=>{
+    const z = (x - cap.xBar) / cap.sigmaOverall;
+    return normalPDF(z) / cap.sigmaOverall * vals.length * binW;
+  });
+  chartIn(canvasId, {
+    type:'bar',
+    data: { labels, datasets: [
+      { type:'bar', label:'count', data: bins, backgroundColor:'rgba(56,138,221,0.6)', borderColor:'#1f6feb', borderWidth:1, order:2 },
+      { type:'line', label:'Normal fit', data: fit, borderColor:'#0a3069', borderWidth:2, pointRadius:0, tension:0.3, fill:false, order:1 },
+    ]},
+    options: { responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top' },
+        annotation:{ annotations:{
+          lsl:{ type:'line', xMin: (vd.LSL - lo)/binW - 0.5, xMax: (vd.LSL - lo)/binW - 0.5,
+                borderColor:'#cf222e', borderWidth:2, borderDash:[6,4],
+                label:{ display:true, content:'LSL', position:'start', backgroundColor:'#cf222e' } },
+          usl:{ type:'line', xMin: (vd.USL - lo)/binW - 0.5, xMax: (vd.USL - lo)/binW - 0.5,
+                borderColor:'#cf222e', borderWidth:2, borderDash:[6,4],
+                label:{ display:true, content:'USL', position:'start', backgroundColor:'#cf222e' } },
+        }}
+      },
+      scales:{ x:{ title:{ display:true, text:vd.valCol }, ticks:{ maxRotation:0, autoSkip:true } },
+               y:{ title:{ display:true, text:'count' }, beginAtZero:true } }
+    }
+  });
+}
+
+function drawQQChart(canvasId, values){
+  const x = values.filter(v=>!isNaN(v)).slice().sort((a,b)=>a-b);
+  const n = x.length;
+  const xm = mean(x);
+  const sx = std(x, 1);
+  const pts = x.map((v, i)=>{
+    const q = (i + 1 - 0.375) / (n + 0.25);
+    return { x: normalInverseCDF(q), y: (v - xm)/sx };
+  });
+  const lo = Math.min(...pts.map(p=>p.x)), hi = Math.max(...pts.map(p=>p.x));
+  chartIn(canvasId, {
+    type:'scatter',
+    data: { datasets: [
+      { label:'Q-Q points', data: pts, backgroundColor:'#1f6feb', pointRadius:4 },
+      { type:'line', label:'y=x', data:[{x:lo,y:lo},{x:hi,y:hi}], borderColor:'#cf222e', borderWidth:2, pointRadius:0, fill:false },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      scales:{ x:{ title:{ display:true, text:'Theoretical Quantiles' } },
+               y:{ title:{ display:true, text:'Sample Quantiles' } } } }
+  });
+}
+
+function drawSingleControlChart(canvasId, chart){
+  const pts = chart.points.filter(p=>!isNaN(p.y));
+  const labels = pts.map(p=>String(p.x));
+  const values = pts.map(p=>p.y);
+  const cl = typeof chart.CL==='number' ? new Array(pts.length).fill(chart.CL) : chart.CL.slice(0,pts.length);
+  const ucl = typeof chart.UCL==='number' ? new Array(pts.length).fill(chart.UCL) : chart.UCL.slice(0,pts.length);
+  const lcl = typeof chart.LCL==='number' ? new Array(pts.length).fill(chart.LCL) : chart.LCL.slice(0,pts.length);
+  // 이상신호로 잡힌 점들
+  const sigSet = new Set();
+  for(const rule of Object.keys(chart.signals)) for(const x of chart.signals[rule]) sigSet.add(String(x));
+  const pointColors = labels.map(lbl => sigSet.has(lbl) ? '#cf222e' : '#1f6feb');
+  const pointRadius = labels.map(lbl => sigSet.has(lbl) ? 8 : 5);
+
+  chartIn(canvasId, {
+    type:'line',
+    data: { labels, datasets: [
+      { label: chart.name, data: values, borderColor:'#1f6feb', backgroundColor:'#1f6feb',
+        pointBackgroundColor: pointColors, pointBorderColor: pointColors, pointRadius,
+        tension:0, fill:false },
+      { label:'CL', data: cl, borderColor:'#1a7f37', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false },
+      { label:'UCL', data: ucl, borderColor:'#cf222e', borderDash:[3,3], borderWidth:2, pointRadius:0, fill:false },
+      { label:'LCL', data: lcl, borderColor:'#cf222e', borderDash:[3,3], borderWidth:2, pointRadius:0, fill:false },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'top' } },
+      scales:{ x:{ title:{ display:true, text:'Subgroup' } },
+               y:{ title:{ display:true, text: chart.name } } } }
+  });
+}
+
+/* ===========================================================================
+ * 17. HTML 헬퍼
+ * =========================================================================== */
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function formatPPM(p){ return p>=1000 ? Math.round(p).toLocaleString() : p.toFixed(1); }
+function renderDataTable(rows){
+  if(!rows.length) return '<div class="muted">데이터 없음</div>';
+  const cols = Object.keys(rows[0]);
+  let html = '<table><thead><tr>' + cols.map(c=>`<th>${esc(c)}</th>`).join('') + '</tr></thead><tbody>';
+  for(const r of rows){
+    html += '<tr>' + cols.map(c=>`<td>${typeof r[c]==='number'?(Number.isInteger(r[c])?r[c]:r[c].toFixed(2)):esc(r[c])}</td>`).join('') + '</tr>';
+  }
+  return html + '</tbody></table>';
+}
+
+/* ===========================================================================
+ * 18. 초기화
+ * =========================================================================== */
+function init(){
+  initState();
+  // 네비게이션 이벤트
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.addEventListener('click', ()=>navigate(b.dataset.page));
+  });
+  render();
+}
+
+/* old SPA init disabled */
+
+
+/* ================= 단일 대시보드 컨트롤러 ================= */
+/* chartIn 재정의: 같은 캔버스 재렌더 시 이전 차트 폐기 */
+function chartIn(id, cfg){
+  window._ch = window._ch || {};
+  if(window._ch[id]){ try{ window._ch[id].destroy(); }catch(e){} }
+  const el = document.getElementById(id); if(!el) return null;
+  window._ch[id] = new Chart(el, cfg); return window._ch[id];
+}
+
+const S = { vd:null, compareData:null, pair:null, cap:null, csv:null };
+function $(id){ return document.getElementById(id); }
+
+/* Shapiro-Wilk 정규성 검정 (Royston AS R94) */
+function shapiroWilk(xInput){
+  let x = xInput.filter(v=>Number.isFinite(v)).slice().sort((a,b)=>a-b);
+  const n = x.length;
+  if(n<3) return { W:NaN, pValue:NaN, isNormal:null, message:'표본 3개 미만' };
+  const n2 = Math.floor(n/2), a = new Array(n2+1).fill(0);
+  const poly=(c,x)=>{ let r=c[0],p=x; for(let i=1;i<c.length;i++){ r+=c[i]*p; p*=x; } return r; };
+  const c1=[0,.221157,-.147981,-2.071190,4.434685,-2.706056];
+  const c2=[0,.042981,-.293762,-1.752461,5.682633,-3.582633];
+  const c3=[.544,-.39978,.025054,-6.714e-4], c4=[1.3822,-.77857,.062767,-.0020322];
+  const c5=[-1.5861,-.31082,-.083751,.0038915], c6=[-.4803,-.082676,.0030302], g=[-2.273,.459];
+  if(n===3){ a[1]=.70710678; }
+  else{
+    const an25=n+.25; let summ2=0;
+    for(let i=1;i<=n2;i++){ a[i]=normalInverseCDF((i-.375)/an25); summ2+=a[i]*a[i]; }
+    summ2*=2; const ssumm2=Math.sqrt(summ2), rsn=1/Math.sqrt(n);
+    const a1=poly(c1,rsn)-a[1]/ssumm2; let i1,fac;
+    if(n>5){ i1=3; const a2=-a[2]/ssumm2+poly(c2,rsn);
+      fac=Math.sqrt((summ2-2*a[1]*a[1]-2*a[2]*a[2])/(1-2*a1*a1-2*a2*a2)); a[1]=a1; a[2]=a2;
+    } else { i1=2; fac=Math.sqrt((summ2-2*a[1]*a[1])/(1-2*a1*a1)); a[1]=a1; }
+    for(let i=i1;i<=n2;i++) a[i]=-a[i]/fac;
+  }
+  const xbar=x.reduce((s,v)=>s+v,0)/n; let ssq=0; for(const v of x) ssq+=(v-xbar)**2;
+  let sa=0; for(let i=1;i<=n2;i++) sa+=a[i]*(x[n-i]-x[i-1]);
+  const W=(sa*sa)/ssq; let pw;
+  if(n===3){ const pi6=1.90985931710274,stqr=1.04719755119660; pw=pi6*(Math.asin(Math.sqrt(W))-stqr); }
+  else{
+    const w1=1-W, y=Math.log(w1); let m,s;
+    if(n<=11){ const gam=g[0]+g[1]*n; const yy=-Math.log(gam-y); m=poly(c3,n); s=Math.exp(poly(c4,n)); pw=1-normalCDF((yy-m)/s); }
+    else{ const ln=Math.log(n); m=poly(c5,ln); s=Math.exp(poly(c6,ln)); pw=1-normalCDF((y-m)/s); }
+  }
+  pw=Math.max(0,Math.min(1,pw));
+  return { W, pValue:pw, isNormal: pw>0.05, message:'p≥0.05이면 정규분포 가정 채택' };
+}
+
+/* ── 기준 표준 상수표(unbiased_control_chart.csv) ── */
+const UCC={
+  2:{A2:1.88,A3:2.659,d2:1.128,D3:0,D4:3.267,B3:0,B4:3.267},
+  3:{A2:1.023,A3:1.954,d2:1.693,D3:0,D4:2.574,B3:0,B4:2.568},
+  4:{A2:0.729,A3:1.628,d2:2.059,D3:0,D4:2.282,B3:0,B4:2.266},
+  5:{A2:0.577,A3:1.427,d2:2.326,D3:0,D4:2.114,B3:0,B4:2.089},
+  6:{A2:0.483,A3:1.287,d2:2.534,D3:0,D4:2.004,B3:0.03,B4:1.97},
+  7:{A2:0.419,A3:1.182,d2:2.704,D3:0.076,D4:1.924,B3:0.118,B4:1.882},
+  8:{A2:0.373,A3:1.099,d2:2.847,D3:0.136,D4:1.864,B3:0.185,B4:1.815},
+  9:{A2:0.337,A3:1.032,d2:2.97,D3:0.184,D4:1.816,B3:0.239,B4:1.761},
+  10:{A2:0.308,A3:0.975,d2:3.078,D3:0.223,D4:1.777,B3:0.284,B4:1.716},
+  11:{A2:0.285,A3:0.927,d2:3.173,D3:0.256,D4:1.744,B3:0.321,B4:1.679},
+  12:{A2:0.266,A3:0.886,d2:3.258,D3:0.283,D4:1.717,B3:0.354,B4:1.646},
+  13:{A2:0.249,A3:0.85,d2:3.336,D3:0.307,D4:1.693,B3:0.382,B4:1.618},
+  14:{A2:0.235,A3:0.817,d2:3.407,D3:0.328,D4:1.672,B3:0.406,B4:1.594},
+  15:{A2:0.223,A3:0.789,d2:3.472,D3:0.347,D4:1.653,B3:0.428,B4:1.572},
+  16:{A2:0.212,A3:0.763,d2:3.532,D3:0.363,D4:1.637,B3:0.448,B4:1.552},
+  17:{A2:0.203,A3:0.739,d2:3.588,D3:0.378,D4:1.622,B3:0.466,B4:1.534},
+  18:{A2:0.194,A3:0.718,d2:3.64,D3:0.391,D4:1.608,B3:0.482,B4:1.518},
+  19:{A2:0.187,A3:0.698,d2:3.689,D3:0.403,D4:1.597,B3:0.497,B4:1.503},
+  20:{A2:0.18,A3:0.68,d2:3.735,D3:0.415,D4:1.585,B3:0.51,B4:1.49},
+  21:{A2:0.173,A3:0.663,d2:3.778,D3:0.425,D4:1.575,B3:0.523,B4:1.477},
+  22:{A2:0.167,A3:0.647,d2:3.819,D3:0.434,D4:1.566,B3:0.534,B4:1.466},
+  23:{A2:0.162,A3:0.633,d2:3.858,D3:0.443,D4:1.557,B3:0.545,B4:1.455},
+  24:{A2:0.157,A3:0.619,d2:3.895,D3:0.451,D4:1.548,B3:0.555,B4:1.445},
+  25:{A2:0.153,A3:0.606,d2:3.931,D3:0.459,D4:1.541,B3:0.565,B4:1.435}
+};
+/* 기준(unbiased_control_chart.csv, m=2~25)과 동일한 표준 상수표 lookup.
+   기준 unbiased_coefficient 로직: 2<=m<=25면 해당 행, 그 외는 마지막행(m=25). */
+function _ucc(name,m){ const r=(m>=2&&m<=25)?UCC[m]:UCC[25]; return r[name]; }
+function A2(m){ return _ucc('A2',m); }
+function A3(m){ return _ucc('A3',m); }
+function d2(m){ return _ucc('d2',m); }
+function D3(m){ return _ucc('D3',m); }
+function D4(m){ return _ucc('D4',m); }
+function B3(m){ return _ucc('B3',m); }
+function B4(m){ return _ucc('B4',m); }
+
+/* ── Nelson Rule 8종 (R1~R6 + R7 층별, R8 이봉) — 엔진의 6종을 확장 ── */
+function detectSignals(chart){
+  const pts = chart.points.filter(p=>!isNaN(p.y));
+  const n = pts.length;
+  const aL = Array.isArray(chart.LCL)?chart.LCL.slice(0,n):new Array(n).fill(chart.LCL);
+  const aU = Array.isArray(chart.UCL)?chart.UCL.slice(0,n):new Array(n).fill(chart.UCL);
+  const cl = typeof chart.CL==='number'?chart.CL:mean(chart.CL);
+  const sg = aU.map((u,i)=>(u-aL[i])/6);
+  const u1=sg.map(s=>cl+s),u2=sg.map(s=>cl+2*s),l1=sg.map(s=>cl-s),l2=sg.map(s=>cl-2*s);
+  const R={R1:[],R2:[],R3:[],R4:[],R5:[],R6:[],R7:[],R8:[]};
+  for(let i=0;i<n;i++) if(pts[i].y>aU[i]||pts[i].y<aL[i]) R.R1.push(pts[i].x);
+  for(let i=8;i<n;i++){ const w=pts.slice(i-8,i+1).map(p=>p.y); if(w.every(v=>v>cl)||w.every(v=>v<cl)) R.R2.push(pts[i].x); }
+  for(let i=5;i<n;i++){ const w=pts.slice(i-5,i+1).map(p=>p.y); let inc=true,dec=true; for(let j=1;j<w.length;j++){if(w[j]<=w[j-1])inc=false;if(w[j]>=w[j-1])dec=false;} if(inc||dec) R.R3.push(pts[i].x); }
+  for(let i=13;i<n;i++){ const w=pts.slice(i-13,i+1).map(p=>p.y); let alt=true,s=null; for(let j=1;j<w.length;j++){const d=w[j]>w[j-1]?1:w[j]<w[j-1]?-1:0; if(d===0){alt=false;break;} if(s!==null&&d===s){alt=false;break;} s=d;} if(alt) R.R4.push(pts[i].x); }
+  for(let i=2;i<n;i++){ let a=0,b=0; for(let j=i-2;j<=i;j++){ if(pts[j].y>u2[j])a++; if(pts[j].y<l2[j])b++; } if(a>=2||b>=2) R.R5.push(pts[i].x); }
+  for(let i=4;i<n;i++){ let a=0,b=0; for(let j=i-4;j<=i;j++){ if(pts[j].y>u1[j])a++; if(pts[j].y<l1[j])b++; } if(a>=4||b>=4) R.R6.push(pts[i].x); }
+  for(let i=14;i<n;i++){ let ok=true; for(let k=0;k<15;k++){ const j=i-14+k; if(!(pts[j].y<u1[j]&&pts[j].y>l1[j])){ok=false;break;} } if(ok) R.R7.push(pts[i].x); }
+  for(let i=7;i<n;i++){ let ok=true; for(let k=0;k<8;k++){ const j=i-7+k; if(!(pts[j].y>u1[j]||pts[j].y<l1[j])){ok=false;break;} } if(ok) R.R8.push(pts[i].x); }
+  return R;
+}
+function summarizeSignals(pair){
+  const desc={R1:'관리한계(±3σ) 밖 → 돌발 이상원인',R2:'연속 9점 한쪽 → 평균 이동',R3:'연속 6점 증감 → 추세(공구마모 등)',R4:'연속 14점 진동 → 과조정/설비 교대',R5:'3점 중 2점 ±2σ 밖 → 산포 확대',R6:'5점 중 4점 ±1σ 밖 → 작은 평균 이동',R7:'연속 15점 ±1σ 이내 → 층별(과소산포·측정 문제)',R8:'연속 8점 ±1σ 밖 → 이봉/혼합 공정'};
+  const details=[];
+  for(const ch of pair.charts) for(const rule of Object.keys(ch.signals)) if(ch.signals[rule].length>0) details.push({chart:ch.name,rule,indices:ch.signals[rule],description:desc[rule]});
+  return {isInControl:details.length===0, details};
+}
+
+/* ── 관리도 Zone(±1·2·3σ A/B/C 구역) 음영 추가판 ── */
+function drawSingleControlChart(canvasId, chart){
+  const pts = chart.points.filter(p=>!isNaN(p.y));
+  const labels = pts.map(p=>String(p.x));
+  const values = pts.map(p=>p.y);
+  const clA = typeof chart.CL==='number'?new Array(pts.length).fill(chart.CL):chart.CL.slice(0,pts.length);
+  const uclA= typeof chart.UCL==='number'?new Array(pts.length).fill(chart.UCL):chart.UCL.slice(0,pts.length);
+  const lclA= typeof chart.LCL==='number'?new Array(pts.length).fill(chart.LCL):chart.LCL.slice(0,pts.length);
+  const sigSet=new Set(); for(const r of Object.keys(chart.signals)) for(const x of chart.signals[r]) sigSet.add(String(x));
+  const pc=labels.map(l=>sigSet.has(l)?'#cf222e':'#1f6feb'); const pr=labels.map(l=>sigSet.has(l)?8:5);
+  const cl=clA.reduce((s,v)=>s+v,0)/clA.length, ucl=uclA.reduce((s,v)=>s+v,0)/uclA.length, sg=(ucl-cl)/3;
+  const zone=(lo,hi,c)=>({type:'box', yMin:lo, yMax:hi, backgroundColor:c, borderWidth:0, drawTime:'beforeDatasetsDraw'});
+  const ann = sg>0 ? {
+    cU:zone(cl,cl+sg,'rgba(26,127,55,0.07)'), cL:zone(cl-sg,cl,'rgba(26,127,55,0.07)'),
+    bU:zone(cl+sg,cl+2*sg,'rgba(154,103,0,0.08)'), bL:zone(cl-2*sg,cl-sg,'rgba(154,103,0,0.08)'),
+    aU:zone(cl+2*sg,cl+3*sg,'rgba(207,34,46,0.09)'), aL:zone(cl-3*sg,cl-2*sg,'rgba(207,34,46,0.09)'),
+  } : {};
+  chartIn(canvasId, { type:'line',
+    data:{ labels, datasets:[
+      { label:chart.name, data:values, borderColor:'#1f6feb', backgroundColor:'#1f6feb', pointBackgroundColor:pc, pointBorderColor:pc, pointRadius:pr, tension:0, fill:false },
+      { label:'CL', data:clA, borderColor:'#1a7f37', borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false },
+      { label:'UCL', data:uclA, borderColor:'#cf222e', borderDash:[3,3], borderWidth:2, pointRadius:0, fill:false },
+      { label:'LCL', data:lclA, borderColor:'#cf222e', borderDash:[3,3], borderWidth:2, pointRadius:0, fill:false },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:6,right:8}},
+      plugins:{ legend:{position:'top', labels:{boxWidth:12, font:{size:11}, usePointStyle:true}}, annotation:{ annotations:ann } },
+      scales:{ x:{title:{display:true,text:'Subgroup'}, ticks:{ maxRotation:60, minRotation:0, autoSkip:true, autoSkipPadding:8, font:{size:10} }, grid:{display:false}}, y:{title:{display:true,text:chart.name}, grace:'8%'} } } });
+}
+
+/* ── Box-Cox 변환 (비정규 → 정규) : 기준 08 ── */
+function boxcoxT(x,l){ return l===0 ? Math.log(x) : (Math.pow(x,l)-1)/l; }
+function boxcoxLambda(data){
+  const ln = data.reduce((s,v)=>s+Math.log(v),0); let best=-Infinity,bl=1;
+  for(let l=-5;l<=5.0001;l+=0.02){
+    const t=data.map(v=>boxcoxT(v,l)); const m=t.reduce((s,v)=>s+v,0)/t.length;
+    const va=t.reduce((s,v)=>s+(v-m)**2,0)/t.length; if(va<=0) continue;
+    const ll=-0.5*data.length*Math.log(va)+(l-1)*ln; if(ll>best){best=ll;bl=l;}
+  }
+  return Math.round(bl*100)/100;
+}
+function boxcoxVd(vd){
+  const vals = vd.rows.map(r=>r[vd.valCol]);
+  const mn = Math.min(...vals, vd.LSL);
+  const shift = mn<=0 ? (1-mn) : 0;
+  const lam = boxcoxLambda(vals.map(v=>v+shift));
+  const tr = v => boxcoxT(v+shift, lam);
+  const rows = vd.rows.map(r=>{ const o={...r}; o[vd.valCol]=tr(r[vd.valCol]); return o; });
+  return { vd:{ rows, sgCol:vd.sgCol, valCol:vd.valCol, LSL:tr(vd.LSL), USL:tr(vd.USL), title:vd.title+' (Box-Cox)' }, lam };
+}
+
+function getSpec(){
+  return {
+    USL: parseFloat($('inUSL').value),
+    LSL: parseFloat($('inLSL').value),
+    target: parseFloat($('inTGT').value),
+    sub: Math.max(1, parseInt($('inSUB').value) || 1),
+    unit: $('inUNIT').value || '',
+  };
+}
+function parseNums(txt){ return (txt||'').split(/[^0-9eE.\-+]+/).map(Number).filter(v=>!isNaN(v)); }
+
+function buildFromValues(values, sp, title){
+  const n = sp.sub;
+  const rows = values.map((v,i)=>({ '부분군':'G'+(Math.floor(i/n)+1), '측정값':v }));
+  return { rows, sgCol:'부분군', valCol:'측정값', LSL:sp.LSL, USL:sp.USL, title };
+}
+
+function renderSrcBody(mode){
+  const b = $('srcBody');
+  if(mode==='manual'){
+    b.innerHTML = `<label>측정값 (쉼표 / 공백 / 줄바꿈 구분)</label>
+      <textarea id="manualText" rows="5" style="width:100%">100.2,99.7,100.5,98.9,101.1,100.3,99.6,100.8,99.2,100.0,101.3,98.7,100.4,99.9,100.6,99.1,100.7,99.5,100.9,99.3,100.1,99.8,100.4,99.4,100.6</textarea>
+      <p class="muted">②의 부분군 크기 단위로 묶입니다 (예: 5 → 5개씩 한 부분군).</p>`;
+  } else if(mode==='file'){
+    b.innerHTML = `<label>CSV 파일 (한 행 = 한 측정)</label>
+      <input type="file" id="csvFile2" accept=".csv"><div id="csvMap"></div>`;
+    $('csvFile2').onchange = onCSV;
+  } else if(mode==='pvc'){
+    const pvcVals = loadPVCExample().rows.map(r=>r['측정값']).join(', ');
+    b.innerHTML = `<div class="info-banner">예제 측정 데이터 (6부분군 × 5 = 30개 · 규격 3000~4000 · 목표 3500). 아래 값을 직접 수정·추가·삭제할 수 있습니다.</div>
+      <label>측정값 (쉼표/공백/줄바꿈 구분 · 부분군 크기 단위로 묶임)</label>
+      <textarea id="manualText" rows="6" style="width:100%">${pvcVals}</textarea>
+      <button class="btn btn-secondary" id="resetPvc" style="margin-top:6px">예제 원본으로 되돌리기</button>`;
+    $('inUSL').value=4000; $('inLSL').value=3000; $('inTGT').value=3500; $('inSUB').value=5;
+    $('resetPvc').onclick = ()=>renderSrcBody('pvc');
+  } else {
+    b.innerHTML = `<div class="grid g2">
+      <div class="field"><label>평균 μ</label><input type="number" id="simMu" value="100"></div>
+      <div class="field"><label>표준편차 σ</label><input type="number" id="simSd" value="2" step="0.1"></div>
+      <div class="field"><label>표본 수</label><input type="number" id="simN" value="60"></div>
+      <div class="field"><label>난수 시드</label><input type="number" id="simSeed" value="42"></div>
+    </div><p class="muted">정규난수를 생성합니다. 규격은 ② 설정값을 사용합니다.</p>`;
+  }
+}
+
+function _numericCols(rows, cols){
+  return cols.filter(c=>{ let n=0,t=0; for(const r of rows){ const v=r[c]; if(v!=null&&v!==''){ t++; if(typeof v==='number'&&!isNaN(v)) n++; } } return t>0 && n/t>=0.8; });
+}
+
+function onCSV(e){
+  const f = e.target.files[0]; if(!f) return;
+  Papa.parse(f, { header:true, dynamicTyping:true, skipEmptyLines:true, complete:(res)=>{
+    const rows = res.data; if(!rows.length){ alert('빈 CSV입니다.'); return; }
+    const cols = Object.keys(rows[0]);
+    S.csv = { rows, cols, name:f.name };
+    const numCols = _numericCols(rows, cols);
+    const wideDefault = numCols.length>=3 && numCols.length===cols.length;  // 모든 열이 숫자·3열↑ → 와이드로 추정
+    $('csvMap').innerHTML = `
+      <div class="field" style="margin-top:8px"><label>데이터 배치</label>
+        <select id="csvLayout">
+          <option value="wide">와이드 — 각 행 = 부분군 (숫자 열들이 부분군 내 측정값)</option>
+          <option value="long">롱 — 값 1열 (+ 선택 부분군 1열)</option>
+        </select></div>
+      <div id="csvLongMap" class="grid g2" style="margin-top:8px">
+        <div class="field"><label>측정값 컬럼</label><select id="csvVal">${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div class="field"><label>부분군 컬럼(선택)</label><select id="csvSg"><option value="">— 없음(부분군크기 사용)</option>${cols.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+      </div>
+      <p class="muted">${esc(f.name)} · ${rows.length}행 · 숫자열 ${numCols.length}개 로드됨. ${wideDefault?'<strong>와이드</strong>로 자동 인식(각 행=부분군). ':''}[분석 적용]을 누르세요.</p>`;
+    $('csvVal').selectedIndex = cols.length>1 ? 1 : 0;
+    const lay = $('csvLayout'); lay.value = wideDefault ? 'wide' : 'long';
+    const toggle = ()=>{ $('csvLongMap').style.display = lay.value==='wide' ? 'none' : ''; };
+    lay.onchange = toggle; toggle();
+  }});
+}
+
+function gatherData(){
+  const mode = document.querySelector('input[name="src"]:checked').value;
+  const sp = getSpec();
+  if(mode==='pvc'){
+    const vals = parseNums($('manualText').value);
+    if(vals.length<5){ alert('숫자를 5개 이상 입력하세요.'); return null; }
+    return buildFromValues(vals, sp, '예제 데이터');
+  }
+  if(mode==='sim'){
+    const mu=parseFloat($('simMu').value), sd=parseFloat($('simSd').value),
+          N=parseInt($('simN').value), seed=parseInt($('simSeed').value);
+    const rng = mulberry32(seed||1);
+    const vals = Array.from({length:N}, ()=>{
+      let u=0,v=0; while(u===0)u=rng(); while(v===0)v=rng();
+      return Math.round((mu + sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v))*1000)/1000;
+    });
+    return buildFromValues(vals, sp, '시뮬레이션 데이터');
+  }
+  if(mode==='file'){
+    if(!S.csv){ alert('CSV 파일을 먼저 선택하세요.'); return null; }
+    const layout = ($('csvLayout')&&$('csvLayout').value)||'long';
+    if(layout==='wide'){
+      const numCols=_numericCols(S.csv.rows, S.csv.cols);
+      const idCol=S.csv.cols.find(c=>!numCols.includes(c));
+      const rows=[];
+      S.csv.rows.forEach((r,i)=>{ const sg = idCol? String(r[idCol]) : ('G'+(i+1));
+        numCols.forEach(c=>{ const v=r[c]; if(typeof v==='number'&&!isNaN(v)) rows.push({'부분군':sg,'측정값':v}); }); });
+      if(!rows.length){ alert('숫자 데이터가 없습니다.'); return null; }
+      return { rows, sgCol:'부분군', valCol:'측정값', LSL:sp.LSL, USL:sp.USL, title:S.csv.name+' (와이드·행=부분군)' };
+    }
+    const valCol = $('csvVal').value, sgSel = $('csvSg').value;
+    const rows = S.csv.rows.filter(r=>typeof r[valCol]==='number' && !isNaN(r[valCol]));
+    if(!rows.length){ alert('선택한 컬럼에 숫자 데이터가 없습니다.'); return null; }
+    if(sgSel) return { rows, sgCol:sgSel, valCol, LSL:sp.LSL, USL:sp.USL, title:S.csv.name };
+    return buildFromValues(rows.map(r=>r[valCol]), sp, S.csv.name);
+  }
+  const vals = parseNums($('manualText').value);
+  if(vals.length<5){ alert('숫자를 5개 이상 입력하세요.'); return null; }
+  return buildFromValues(vals, sp, '직접 입력 데이터');
+}
+
+function applyData(){
+  const vd = gatherData(); if(!vd) return;
+  S.vd = vd; S.compareData = null;
+  renderAll();
+}
+
+/* 현재 입력 모드에서 측정값(+CSV면 컬럼명·부분군열)만 추출 */
+function gatherValues(){
+  const m = document.querySelector('input[name="src"]:checked').value;
+  if(m==='sim'){
+    const mu=parseFloat($('simMu').value)||100, sd=parseFloat($('simSd').value)||1,
+          N=parseInt($('simN').value)||50, seed=parseInt($('simSeed').value)||1;
+    const rng=mulberry32(seed);
+    const vals=Array.from({length:N},()=>{let u=0,v=0;while(u===0)u=rng();while(v===0)v=rng();
+      return Math.round((mu+sd*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v))*1000)/1000;});
+    return { vals, name:null, sgArr:null };
+  }
+  if(m==='file'){
+    if(!S.csv) return null;
+    const layout = ($('csvLayout')&&$('csvLayout').value)||'long';
+    if(layout==='wide'){
+      const numCols=_numericCols(S.csv.rows, S.csv.cols); const idCol=S.csv.cols.find(c=>!numCols.includes(c));
+      const vals=[], sgArr=[];
+      S.csv.rows.forEach((r,i)=>{ const sg=idCol?String(r[idCol]):('G'+(i+1));
+        numCols.forEach(c=>{ const v=r[c]; if(typeof v==='number'&&!isNaN(v)){ vals.push(v); sgArr.push(sg);} }); });
+      return { vals, name:numCols[0], sgArr };
+    }
+    const valCol=$('csvVal').value, sgSel=$('csvSg').value;
+    const rows=S.csv.rows.filter(r=>typeof r[valCol]==='number'&&!isNaN(r[valCol]));
+    return { vals: rows.map(r=>r[valCol]), name: valCol, sgArr: sgSel? rows.map(r=>String(r[sgSel])) : null };
+  }
+  return { vals: parseNums($('manualText').value), name:null, sgArr:null };
+}
+
+function _niceCeil(x){ if(!(x>0)) return 1; const k=Math.pow(10,Math.floor(Math.log10(x))); const f=x/k;
+  const nf = f<=1?1 : f<=1.5?1.5 : f<=2?2 : f<=3?3 : f<=5?5 : f<=7?7 : 10; return nf*k; }
+function _guessUnit(name){
+  const n=(name||'').toLowerCase();
+  const map=[['visc','cP'],['점도','cP'],['thick','mm'],['두께','mm'],['len','mm'],['길이','mm'],['diam','mm'],['지름','mm'],['width','mm'],['폭','mm'],['weight','g'],['mass','g'],['무게','g'],['질량','g'],['temp','°C'],['온도','°C'],['press','kPa'],['압력','kPa'],['volt','V'],['전압','V'],['current','A'],['time','s'],['시간','s'],['conc','%'],['농도','%'],['hard','HV'],['경도','HV']];
+  for(const [k,u] of map) if(n.includes(k)) return u; return '';
+}
+
+/* 데이터 기반 규격 자동 추천 → 필드 채우고 분석까지 실행 */
+function recommendSpec(){
+  const g = gatherValues();
+  if(!g || g.vals.length<5){ $('specRecoNote').innerHTML = '<span style="color:var(--danger)">데이터를 먼저 입력하세요(숫자 5개 이상).</span>'; return; }
+  const vals=g.vals, mu=mean(vals), s=std(vals,1)||1e-9, N=vals.length;
+  // 부분군 크기: CSV 부분군열이 있으면 그 최빈 크기, 없으면 N을 깔끔히 나누는 4~6 우선
+  let sub;
+  if(g.sgArr){ const cnt={}; g.sgArr.forEach(k=>cnt[k]=(cnt[k]||0)+1); sub=mode(Object.values(cnt)); }
+  else { sub=5; for(const c of [5,4,6,3,2]) if(N%c===0 && N/c>=4){ sub=c; break; } }
+  // 목표=평균, 규격=목표±3σ (자연 공정 산포 기준), 깔끔한 값으로 반올림
+  const half=_niceCeil(3*s);
+  const dec=Math.max(0, 1-Math.floor(Math.log10(half)));
+  const rnd=x=>parseFloat(x.toFixed(dec));
+  const tgt=rnd(mu), USL=rnd(tgt+half), LSL=rnd(tgt-half);
+  $('inTGT').value=tgt; $('inUSL').value=USL; $('inLSL').value=LSL; $('inSUB').value=sub;
+  const unit=_guessUnit(g.name); if(unit) $('inUNIT').value=unit;
+  // 추정 능력 미리보기
+  const Cp=(USL-LSL)/(6*s);
+  $('specRecoNote').innerHTML = `추천 적용: 목표 <strong>${tgt}</strong>, 규격 <strong>${LSL} ~ ${USL}</strong> (목표±3σ 기준), 부분군 <strong>${sub}</strong>${unit?`, 단위 <strong>${unit}</strong>`:''}. `
+    + `평균 ${rnd(mu)}, 표준편차 ${s.toPrecision(3)} → 예상 Cp≈${Cp.toFixed(2)}. `
+    + `<span style="color:var(--muted)">규격은 데이터 산포 기반 제안값이니 실제 공학 규격이 있으면 그 값으로 바꾸세요.${unit?'':' 단위는 데이터로 추정이 어려워 비워두었습니다.'}</span>`;
+  applyData();
+}
+
+function pickChart(vd){
+  const sizes = Array.from(groupBy(vd.rows, vd.sgCol).values()).map(a=>a.length);
+  const n = mode(sizes);
+  if(n===1) return makeIMR(vd.rows, vd.sgCol, vd.valCol, 2);
+  if(n<=10) return makeXbarR(vd.rows, vd.sgCol, vd.valCol);
+  return makeXbarS(vd.rows, vd.sgCol, vd.valCol);
+}
+
+function renderAll(){
+  const sp = getSpec();
+  S.cleaned = null; S.phase = null;   // 새 분석이면 Phase I 개선 이력 초기화
+  let vd = S.vd, bcLam = null;
+  if(S.boxcox && S.vd){ const b = boxcoxVd(S.vd); vd = b.vd; bcLam = b.lam; }
+  const cap = computeCapability(vd.rows, vd.sgCol, vd.valCol, vd.LSL, vd.USL);
+  const grade = gradeCp(cap.Cpk);
+  const ppm = expectedDefectRate(cap.xBar, cap.sigmaOverall, vd.LSL, vd.USL);
+  const pair = pickChart(vd);
+  const summ = summarizeSignals(pair);
+  S.cap = cap; S.pair = pair;
+
+  const gband = (grade.grade.startsWith('0')||grade.grade.startsWith('1')) ? 'var(--success)'
+              : grade.grade.startsWith('2') ? 'var(--warning)' : 'var(--danger)';
+  $('kpis').innerHTML = [
+    ['Cpk (단기)', cap.Cpk.toFixed(3), ''],
+    ['Ppk (장기)', cap.Ppk.toFixed(3), ''],
+    ['예상 불량률', formatPPM(ppm.ppm)+' ppm', ''],
+    ['시그마 수준', (cap.Cpk*3).toFixed(2)+'σ', ''],
+    ['공정능력 등급', grade.icon+' '+grade.grade, gband],
+    ['관리상태', summ.isInControl ? '✅ 관리상태' : '🔴 이상 '+summ.details.length+'건', summ.isInControl?'var(--success)':'var(--danger)'],
+  ].map(([l,v,c])=>`<div class="kpi-card"><div class="k-label">${l}</div><div class="k-value" style="${c?`color:${c}`:''}">${v}</div></div>`).join('');
+
+  const bcls = grade.grade.startsWith('2') ? 'warning-banner'
+             : (grade.grade.startsWith('3')||grade.grade.startsWith('4')) ? 'danger-banner' : 'success-banner';
+  $('capBanner').innerHTML = `<div class="${bcls}">${grade.icon} <strong>${grade.grade}</strong> (${grade.level}) — ${grade.judgment} · 조치: ${grade.action}</div>`;
+
+  // 🔎 한눈 해석: Box-Cox 적용 여부 + Cp/Cpk/Ppk 격차 자동 진단 (메인에 한 줄)
+  const ins = [];
+  if(bcLam!==null) ins.push(`Box-Cox 변환 적용(λ=${bcLam.toFixed(2)}) — 비정규 데이터를 정규화 후 지수 산출.`);
+  const dCC = cap.Cp - cap.Cpk, dKP = cap.Cpk - cap.Ppk;
+  if(dCC>0.1) ins.push(`Cp−Cpk=${dCC.toFixed(2)} → 평균이 규격 중심에서 치우침(편심). 평균을 목표로 재중심화.`);
+  if(dKP>0.1) ins.push(`Cpk−Ppk=${dKP.toFixed(2)} → 군간변동(장기 불안정) 큼. 공구마모·로트 드리프트 점검.`);
+  if(cap.Cp<1) ins.push(`Cp<1 → 산포 자체가 큼. 설비 정밀도·재료 균일화로 산포 축소.`);
+  if(!ins.length) ins.push('중심·산포·장기 안정성 모두 양호 — 현 수준 유지.');
+  $('capInsight').innerHTML = '🔎 ' + ins.join(' ');
+  $('capTable').innerHTML = `<table>
+      <tr><th>Cp</th><td>${cap.Cp.toFixed(4)}</td><th>Cpk</th><td>${cap.Cpk.toFixed(4)}</td></tr>
+      <tr><th>Pp</th><td>${cap.Pp.toFixed(4)}</td><th>Ppk</th><td>${cap.Ppk.toFixed(4)}</td></tr>
+      <tr><th>X̄</th><td>${cap.xBar.toFixed(4)}</td><th>σ_within</th><td>${cap.sigmaWithin.toFixed(4)}</td></tr>
+      <tr><th>σ_overall</th><td>${cap.sigmaOverall.toFixed(4)}</td><th>σ_p (pooled)</th><td>${cap.sigmaP.toFixed(4)}</td></tr>
+      <tr><th>예상 불량률</th><td>${formatPPM(ppm.ppm)} ppm</td><th>규격</th><td>LSL ${vd.LSL} · USL ${vd.USL}</td></tr>
+      <tr><th>차트</th><td colspan="3">n=${sp.sub} · ${pair.label}</td></tr>
+    </table>`;
+  drawHistogramChart('mainHist', vd, cap);
+
+  // 공정능력 상세(접기): 장·단기 PPM, 규격 이탈률, 등급 기준표, 데이터 미리보기
+  const ppmS = expectedDefectRate(cap.xBar, cap.sigmaWithin, vd.LSL, vd.USL);
+  $('capDetail').innerHTML = `
+    <div class="grid g4" style="margin:8px 0">
+      <div class="metric"><div class="label">장기 PPM (σ_overall)</div><div class="value">${formatPPM(ppm.ppm)}</div></div>
+      <div class="metric"><div class="label">단기 PPM (σ_within)</div><div class="value">${formatPPM(ppmS.ppm)}</div></div>
+      <div class="metric"><div class="label">USL 초과</div><div class="value">${(ppm.pAbove*100).toFixed(4)}%</div></div>
+      <div class="metric"><div class="label">LSL 미만</div><div class="value">${(ppm.pBelow*100).toFixed(4)}%</div></div>
+    </div>
+    <table><thead><tr><th>등급</th><th>기준</th><th>수준</th><th>조치</th></tr></thead><tbody>
+      <tr><td>0등급</td><td>Cp ≥ 1.67</td><td>매우 충분</td><td>관리 단순화 검토</td></tr>
+      <tr><td>1등급</td><td>1.33 ≤ Cp &lt; 1.67</td><td>충분</td><td>현 상태 유지</td></tr>
+      <tr><td>2등급</td><td>1.00 ≤ Cp &lt; 1.33</td><td>보통</td><td>Cp 1 근접 시 주의</td></tr>
+      <tr><td>3등급</td><td>0.67 ≤ Cp &lt; 1.00</td><td>부족</td><td>선별·개선·관리 강화</td></tr>
+      <tr><td>4등급</td><td>Cp &lt; 0.67</td><td>매우 부족</td><td>즉각 원인 조사</td></tr>
+    </tbody></table>
+    <p class="muted" style="margin-top:6px"><strong>판정 기준</strong>: 공정능력지수(Cp·Cpk·Pp·Ppk)가 <strong>1.00~1.33이면 정상(약 3σ)</strong>, <strong>1.00 미만이면 부족</strong>(향상 조치 필요), 과도하게 높으면 비용 증가. 위 0~4등급 세부표는 산업 표준 참고 기준입니다.</p>`;
+  $('dataPreview').innerHTML = renderDataTable(vd.rows.slice(0, 50));
+
+  $('ctrlBadge').innerHTML = summ.isInControl
+    ? '<span style="color:var(--success);font-size:13px">✅ 관리상태</span>'
+    : '<span style="color:var(--danger);font-size:13px">🔴 비관리상태</span>';
+  $('ctrlSummary').innerHTML = summ.isInControl
+    ? `<div class="success-banner">8개 이상신호 규칙 모두 통과 — 통계적 관리상태입니다. (공정능력 평가가 유효)</div>`
+    : `<div class="danger-banner">이상신호 ${summ.details.length}건: ${summ.details.map(d=>`[${d.chart}] ${d.rule}`).join(', ')} — 이상원인 제거 후 재평가 권장.</div>`;
+  drawSingleControlChart('mainCtrl', pair.charts[0]);
+  if(pair.charts[1]) drawSingleControlChart('mainCtrl2', pair.charts[1]);
+
+  // 관리한계 수치표 (항상 표시)
+  $('ctrlLimits').innerHTML = `<table><thead><tr><th>관리도</th><th>CL</th><th>UCL</th><th>LCL</th></tr></thead><tbody>${
+    pair.charts.map(c=>{
+      const cl=typeof c.CL==='number'?c.CL:mean(c.CL);
+      const u=typeof c.UCL==='number'?c.UCL:mean(c.UCL);
+      const l=typeof c.LCL==='number'?c.LCL:mean(c.LCL);
+      return `<tr><td>${c.name}</td><td>${cl.toFixed(4)}</td><td>${u.toFixed(4)}</td><td>${l.toFixed(4)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+
+  // 이상신호 상세 + 판정 규칙 설명 (접기)
+  $('ctrlDetail').innerHTML = `
+    ${summ.isInControl ? '<p class="muted">탐지된 이상신호가 없습니다 (관리상태).</p>'
+      : '<ul style="margin:4px 0 10px;padding-left:18px">'+summ.details.map(d=>`<li><strong>[${d.chart}] ${d.rule}</strong> @ 부분군 ${d.indices.join(', ')} — ${esc(d.description)}</li>`).join('')+'</ul>'}
+    <table><thead><tr><th>룰</th><th>패턴</th><th>의미</th></tr></thead><tbody>
+      <tr><td>R1</td><td>1점이 관리한계(±3σ) 밖</td><td>명백한 이상, 즉시 원인 조사</td></tr>
+      <tr><td>R2</td><td>9점 연속 중심선 한쪽</td><td>공정 평균 이동(shift)</td></tr>
+      <tr><td>R3</td><td>6점 연속 단조 증가/감소</td><td>공구 마모·누설 등 추세</td></tr>
+      <tr><td>R4</td><td>14점 연속 교대 증감</td><td>두 종류 원인 교대 작용</td></tr>
+      <tr><td>R5</td><td>3점 중 2점이 ±2σ 밖(같은 쪽)</td><td>분산 증가/평균 이동</td></tr>
+      <tr><td>R6</td><td>5점 중 4점이 ±1σ 밖(같은 쪽)</td><td>작은 평균 이동</td></tr>
+      <tr><td>R7</td><td>연속 15점이 ±1σ 이내</td><td>층별(과소산포·측정 문제)</td></tr>
+      <tr><td>R8</td><td>연속 8점이 ±1σ 밖(양쪽)</td><td>이봉/혼합 공정</td></tr>
+    </tbody></table>`;
+
+  const act = document.querySelector('#exTabs button.active');
+  drawExtra(act ? act.dataset.ex : 'exPaneCap');
+}
+
+function drawExtra(pane){
+  if(!S.vd) return;
+  const vd = (S.boxcox ? boxcoxVd(S.vd).vd : S.vd);
+  const vals = vd.rows.map(r=>r[vd.valCol]);
+  if(pane==='exPaneCap'){
+    drawCapEval(vd);
+  } else if(pane==='exPaneQQ'){
+    const nrm = shapiroWilk(vals);
+    drawQQChart('exQQ', vals);
+    const ok = nrm.pValue > 0.05;
+    $('exQQCmt').innerHTML = `점이 직선에 ${ok?'가까움 → 정규분포로 볼 수 있어 Cp·Cpk 해석이 타당':'벗어남(양 끝 휨) → 비정규, 아래 Box-Cox 변환을 켜고 재계산 권장'} (Shapiro p=${nrm.pValue.toFixed(4)})`;
+    $('qqNote').innerHTML = `Shapiro-Wilk W=${nrm.W.toFixed(4)}, p=${nrm.pValue.toFixed(4)} → ${ok?'정규성 만족 ✅ (귀무가설 채택)':'정규성 불만족 ⚠️'}. p≥0.05이면 정규분포 가정. (Shapiro-Wilk 검정)${S.boxcox?' · Box-Cox 변환 적용 중':''}`;
+  } else if(pane==='exPaneSub'){
+    const groups = Array.from(groupBy(vd.rows, vd.sgCol).entries());
+    const labels = groups.map(g=>String(g[0]));
+    const quant = (arr,p)=>{ const a=arr.slice().sort((x,y)=>x-y); const idx=(a.length-1)*p; const lo=Math.floor(idx),hi=Math.ceil(idx); return lo===hi?a[lo]:a[lo]+(a[hi]-a[lo])*(idx-lo); };
+    const box=[],med=[],mn=[],mx=[];
+    for(const g of groups){ const vs=g[1].map(r=>r[vd.valCol]); box.push([quant(vs,0.25),quant(vs,0.75)]); med.push(quant(vs,0.5)); mn.push(Math.min(...vs)); mx.push(Math.max(...vs)); }
+    chartIn('exSub', { type:'bar', data:{ labels, datasets:[
+      { type:'bar', label:'IQR (Q1~Q3)', data:box, backgroundColor:'rgba(31,111,235,0.28)', borderColor:'#1f6feb', borderWidth:1, barPercentage:0.62, categoryPercentage:0.82, order:4 },
+      { type:'line', label:'중앙값', data:med, borderColor:'#0a3069', backgroundColor:'#0a3069', borderWidth:2.5, pointRadius:3, pointStyle:'rectRot', fill:false, tension:0, order:1 },
+      { type:'line', label:'최대', data:mx, borderColor:'#cf222e', backgroundColor:'#cf222e', borderDash:[6,3], borderWidth:1.5, pointRadius:3, pointStyle:'triangle', fill:false, tension:0, order:2 },
+      { type:'line', label:'최소', data:mn, borderColor:'#0969da', backgroundColor:'#0969da', borderDash:[2,3], borderWidth:1.5, pointRadius:3, pointStyle:'triangle', rotation:180, fill:false, tension:0, order:3 },
+    ]},
+      options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:6,right:8}},
+        plugins:{ legend:{ display:true, labels:{ boxWidth:12, font:{size:11}, usePointStyle:true } },
+          tooltip:{ callbacks:{ label:(c)=> c.dataset.type==='bar' ? `IQR: ${c.raw[0].toFixed(2)} ~ ${c.raw[1].toFixed(2)}` : `${c.dataset.label}: ${(+c.raw).toFixed(2)}` } } },
+        scales:{ x:{ title:{display:true,text:'부분군'}, ticks:{ maxRotation:60, minRotation:0, autoSkip:true, autoSkipPadding:8, font:{size:10} }, grid:{display:false} },
+                 y:{ title:{display:true, text:vd.valCol}, grace:'6%' } } } });
+    const sg = aggregateByGroup(vd.rows, vd.sgCol, vd.valCol);
+    const gmean = mean(vals);
+    let maxR={k:'',v:-1}, maxOff={k:'',v:-1};
+    for(const g of sg){ const rng=g.max-g.min; if(rng>maxR.v) maxR={k:g.key,v:rng}; const o=Math.abs(g.mean-gmean); if(o>maxOff.v) maxOff={k:g.key,v:o}; }
+    $('exSubCmt').innerHTML = `산포(범위) 최대: <strong>${esc(String(maxR.k))}</strong>(${maxR.v.toFixed(2)}) · 평균 가장 치우친 군: <strong>${esc(String(maxOff.k))}</strong>(편차 ${maxOff.v.toFixed(2)}) → 이 부분군부터 4M 점검`;
+    $('subTable').innerHTML = `<table><thead><tr><th>부분군</th><th>n</th><th>평균</th><th>표준편차</th><th>범위</th></tr></thead><tbody>${
+      sg.map(g=>`<tr><td>${esc(g.key)}</td><td>${g.n}</td><td>${g.mean.toFixed(3)}</td><td>${g.std.toFixed(3)}</td><td>${(g.max-g.min).toFixed(3)}</td></tr>`).join('')}</tbody></table>`;
+  } else if(pane==='exPaneCmp'){
+    drawImprovement();
+  } else if(pane==='exPaneAttr'){
+    drawDefect();
+  }
+}
+
+/* 불량 분석: 같은 계량형 데이터에서 규격(USL·LSL) 이탈 = 불량으로 집계 → P/NP 관리도 + Pareto */
+function drawDefect(){
+  const vd = (S.boxcox ? boxcoxVd(S.vd).vd : S.vd);
+  const groups = Array.from(groupBy(vd.rows, vd.sgCol).entries());
+  const lots = groups.map(g=>{ const arr=g[1]; const vs=arr.map(r=>r[vd.valCol]);
+    return { Lot:String(g[0]), n:arr.length, d: vs.filter(v=>v<vd.LSL||v>vd.USL).length, mean: mean(vs) }; });
+  const totalD = lots.reduce((s,l)=>s+l.d,0);
+  const kind = ($('attrKind')&&$('attrKind').value)||'P';
+  const pair = kind==='NP' ? makeNP(lots,'Lot','n','d') : makeP(lots,'Lot','n','d');
+  drawSingleControlChart('exAttr', pair.charts[0]);
+  const summ = summarizeSignals(pair);
+  $('attrSummary').innerHTML = totalD===0
+    ? `<div class="success-banner">규격 이탈 0건 — 모든 측정값이 규격 내(불량 없음). 데이터에 규격 이탈이 생기면 관리도가 채워집니다.</div>`
+    : (summ.isInControl ? `<div class="success-banner">총 불량 ${totalD}건 · ✅ 관리상태</div>` : `<div class="danger-banner">총 불량 ${totalD}건 · 🔴 이상 ${summ.details.length}건</div>`);
+  // Pareto
+  let items, ptitle, yl;
+  if(totalD>0){ items = lots.filter(l=>l.d>0).map(l=>({k:l.Lot, v:l.d})); ptitle='부분군별 규격이탈(불량) 기여'; yl='불량 수'; }
+  else { const tgt=(vd.LSL+vd.USL)/2; items = lots.map(l=>({k:l.Lot, v:Math.abs(l.mean-tgt)})); ptitle='부분군별 목표 이탈 기여 (규격이탈 0건 → 목표 이탈로 대체)'; yl='|평균−목표|'; }
+  items.sort((a,b)=>b.v-a.v);
+  const tot = items.reduce((s,i)=>s+i.v,0)||1; let cum=0; const cumPct=items.map(i=>{ cum+=i.v; return cum/tot*100; });
+  chartIn('exPareto', { data:{ labels:items.map(i=>i.k), datasets:[
+    { type:'bar', label:yl, data:items.map(i=>i.v), backgroundColor:'rgba(31,111,235,0.55)', borderColor:'#1f6feb', borderWidth:1, yAxisID:'y' },
+    { type:'line', label:'누적 %', data:cumPct, borderColor:'#cf222e', borderWidth:2, pointRadius:3, fill:false, yAxisID:'y1', tension:0 },
+  ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:true, labels:{boxWidth:10, font:{size:10}}}, title:{display:true, text:ptitle, font:{size:11}} },
+      scales:{ x:{ ticks:{ maxRotation:60, autoSkip:true, autoSkipPadding:8, font:{size:10} }, grid:{display:false} },
+               y:{position:'left', title:{display:true,text:yl}, beginAtZero:true}, y1:{position:'right', min:0, max:100, title:{display:true,text:'누적 %'}, grid:{drawOnChartArea:false}} } } });
+  // 한 줄 해석
+  $('exAttrCmt').innerHTML = totalD>0
+    ? `총 불량 <strong>${totalD}건</strong> · ${summ.isInControl?'관리 한계 내(✅)':'이상신호 있음(🔴) → 해당 부분군 점검'}`
+    : `규격이탈 0건 — 모든 측정값이 규격 내(불량 없음). 이탈이 생기면 관리도가 채워집니다`;
+  let k80=items.length; for(let i=0;i<cumPct.length;i++){ if(cumPct[i]>=80){ k80=i+1; break; } }
+  $('exParetoCmt').innerHTML = items.length
+    ? `상위 <strong>${k80}개</strong> 부분군이 전체의 약 ${Math.round(cumPct[Math.min(k80-1,cumPct.length-1)])}%를 차지 → 거기부터 개선하면 효율적 (80:20 법칙)`
+    : `기여 항목 없음`;
+}
+
+function gaugeColor(cpk){ return cpk>=1.33 ? '#1a7f37' : cpk>=1.0 ? '#9a6700' : '#cf222e'; }
+
+function drawGauge(id, value, max, color){
+  const v = Math.max(0, Math.min(value, max));
+  chartIn(id, { type:'doughnut',
+    data:{ datasets:[{ data:[v, max-v], backgroundColor:[color, '#e9ecef'], borderWidth:0 }]},
+    options:{ rotation:-90, circumference:180, cutout:'72%', responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{enabled:false} } } });
+}
+
+function drawCapEval(vd){
+  const vals = vd.rows.map(r=>r[vd.valCol]);
+  const cap = S.cap || computeCapability(vd.rows, vd.sgCol, vd.valCol, vd.LSL, vd.USL);
+  const mu = cap.xBar, sd = cap.sigmaOverall;
+  const ppm = expectedDefectRate(mu, sd, vd.LSL, vd.USL);
+
+  // ── ① 공정능력 플롯: 정규곡선 + 규격선 + 불량영역 음영 ──
+  const lo = Math.min(Math.min(...vals), vd.LSL) - sd;
+  const hi = Math.max(Math.max(...vals), vd.USL) + sd;
+  const N = 140, step = (hi-lo)/N;
+  const xs = Array.from({length:N+1}, (_,i)=>lo + i*step);
+  const pdf = x => Math.exp(-0.5*((x-mu)/sd)**2) / (sd*Math.sqrt(2*Math.PI));
+  const curve = xs.map(pdf);
+  const inSpec = xs.map(x => (x>=vd.LSL && x<=vd.USL) ? pdf(x) : null);
+  const lTail = xs.map(x => (x<=vd.LSL) ? pdf(x) : null);
+  const rTail = xs.map(x => (x>=vd.USL) ? pdf(x) : null);
+  const idx = v => (v - lo) / step;
+  const vline = (v,c,t,pos,yAdj) => ({ type:'line', xMin:idx(v), xMax:idx(v), borderColor:c, borderWidth:2,
+      borderDash:[5,4], label:{display:true, content:t, position:pos||'start', yAdjust:yAdj||0, backgroundColor:c, color:'#fff', font:{size:10}, padding:3} });
+  chartIn('capPlot', { type:'line',
+    data:{ labels: xs.map(x=>x.toFixed(1)), datasets:[
+      { data:inSpec, fill:'origin', backgroundColor:'rgba(31,111,235,0.16)', borderColor:'transparent', pointRadius:0, tension:0.3 },
+      { data:lTail, fill:'origin', backgroundColor:'rgba(207,34,46,0.45)', borderColor:'transparent', pointRadius:0, tension:0.3 },
+      { data:rTail, fill:'origin', backgroundColor:'rgba(207,34,46,0.45)', borderColor:'transparent', pointRadius:0, tension:0.3 },
+      { data:curve, borderColor:'#0a3069', borderWidth:2, pointRadius:0, fill:false, tension:0.3 },
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:20,bottom:6}},
+      plugins:{ legend:{display:false},
+        annotation:{ annotations:{ lsl:vline(vd.LSL,'#cf222e','LSL','start',0), usl:vline(vd.USL,'#cf222e','USL','start',0),
+          tgt:vline((vd.LSL+vd.USL)/2,'#1a7f37','목표','end',0), mean:vline(mu,'#9a6700','μ','end',16) } } },
+      scales:{ x:{ ticks:{ maxRotation:0, autoSkip:true, maxTicksLimit:7, font:{size:10} }, grid:{display:false} }, y:{ display:false } } } });
+  $('capPlotNote').innerHTML = `붉은 영역 = 규격 이탈(불량) 확률 · 예상 불량률 <strong>${formatPPM(ppm.ppm)} ppm</strong> (USL 초과 ${(ppm.pAbove*100).toFixed(3)}% · LSL 미만 ${(ppm.pBelow*100).toFixed(3)}%) · Cp=${cap.Cp.toFixed(3)}, Cpk=${cap.Cpk.toFixed(3)}`;
+
+  // ── ② 게이지: Cpk · 시그마 수준 ──
+  const sl = cap.Cpk * 3;
+  drawGauge('capGaugeCpk', cap.Cpk, 2, gaugeColor(cap.Cpk));
+  $('capGaugeCpk_txt').innerHTML = `<span style="color:${gaugeColor(cap.Cpk)}">${cap.Cpk.toFixed(2)}</span><div style="font-size:10px;color:var(--text-muted)">기준 1.33</div>`;
+  const slColor = sl>=4.5 ? '#1a7f37' : sl>=3 ? '#9a6700' : '#cf222e';
+  drawGauge('capGaugeSig', sl, 6, slColor);
+  $('capGaugeSig_txt').innerHTML = `<span style="color:${slColor}">${sl.toFixed(2)}σ</span><div style="font-size:10px;color:var(--text-muted)">수율 ${(100-ppm.ppm/1e4).toFixed(3)}%</div>`;
+
+  // ── ③ 규격 대비 ±3σ 분포 막대 (중심 이탈·산포 한눈에) ──
+  const margin = (vd.USL - vd.LSL) * 0.15;
+  chartIn('capTol', { type:'bar',
+    data:{ labels:['공정 분포'], datasets:[{ data:[[mu-3*sd, mu+3*sd]],
+      backgroundColor:'rgba(31,111,235,0.45)', borderColor:'#1f6feb', borderWidth:1, barPercentage:0.5 }]},
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, layout:{padding:{top:18,bottom:6}},
+      plugins:{ legend:{display:false},
+        annotation:{ annotations:{
+          lsl:{type:'line', xMin:vd.LSL, xMax:vd.LSL, borderColor:'#cf222e', borderWidth:2, borderDash:[6,4], label:{display:true,content:'LSL',position:'start',backgroundColor:'#cf222e',color:'#fff',font:{size:10},padding:3}},
+          usl:{type:'line', xMin:vd.USL, xMax:vd.USL, borderColor:'#cf222e', borderWidth:2, borderDash:[6,4], label:{display:true,content:'USL',position:'start',backgroundColor:'#cf222e',color:'#fff',font:{size:10},padding:3}},
+          tgt:{type:'line', xMin:(vd.LSL+vd.USL)/2, xMax:(vd.LSL+vd.USL)/2, borderColor:'#1a7f37', borderWidth:2, label:{display:true,content:'목표',position:'end',backgroundColor:'#1a7f37',color:'#fff',font:{size:10},padding:3}},
+          mean:{type:'line', xMin:mu, xMax:mu, borderColor:'#9a6700', borderWidth:2, label:{display:true,content:'μ',position:'end',yAdjust:-16,backgroundColor:'#9a6700',color:'#fff',font:{size:10},padding:3}},
+        }}},
+      scales:{ x:{ min: Math.min(vd.LSL, mu-3*sd)-margin, max: Math.max(vd.USL, mu+3*sd)+margin, title:{display:true,text:'측정값'}, ticks:{font:{size:10}} }, y:{ display:false } } } });
+
+  // ── 그래프별 한 줄 해석 ──
+  const cpk=cap.Cpk;
+  $('capGaugeCpkCmt').innerHTML = `Cpk ${isFinite(cpk)?cpk.toFixed(2):'—'} → ${cpk>=1.33?'충분(초록)':cpk>=1?'정상(노랑)':'부족(빨강)'} · 기준 1.33`;
+  $('capGaugeSigCmt').innerHTML = `${sl.toFixed(2)}σ → ${sl>=4.5?'양호':sl>=3?'보통':'개선 필요'}`;
+  const ratio=(6*sd)/(vd.USL-vd.LSL), off=mu-(vd.LSL+vd.USL)/2;
+  $('capTolCmt').innerHTML = `공정 ±3σ 폭이 규격폭의 <strong>${ratio.toFixed(2)}배</strong> → ${ratio<=1?'규격 안에 들어옴(산포 충분)':'규격을 벗어남(산포 과다)'} · 평균이 목표보다 ${Math.abs(off)<sd*0.1?'거의 중앙':((off>0?'+':'')+off.toFixed(1)+' 치우침 → 재중심화 검토')}`;
+}
+
+function drawImprovement(){
+  const has = S.cleaned && S.cleaned.removed > 0;
+  if(!has){
+    if($('cmpCharts')) $('cmpCharts').style.display = 'none';
+    const cur = S.boxcox ? boxcoxVd(S.vd).vd : S.vd;
+    const inControl = summarizeSignals(pickChart(cur)).isInControl;
+    $('cmpSummary').innerHTML = inControl
+      ? `<div class="success-banner">공정이 이미 <strong>관리상태</strong>입니다 — 이상 부분군 제거(개선)가 필요 없어, 비교할 개선 전/후 결과가 없습니다.</div>`
+      : `<div class="info-banner">이상 부분군이 있습니다. 📈 관리도 섹션의 <strong>[이상 부분군 제거 후 재계산(Phase I)]</strong>을 먼저 실행하면, 그 전(원본)과 후(정리된 데이터)를 여기서 비교합니다. — 현재 개선 실행 결과 없음.</div>`;
+    return;
+  }
+  if($('cmpCharts')) $('cmpCharts').style.display = '';
+  const rounds = S.cleaned.rounds || [];
+  const before = S.cleaned.before, after = S.cleaned.after;
+  const cb = computeCapability(before.rows, before.sgCol, before.valCol, before.LSL, before.USL);
+  const ca = computeCapability(after.rows, after.sgCol, after.valCol, after.LSL, after.USL);
+  const pb = expectedDefectRate(cb.xBar, cb.sigmaOverall, before.LSL, before.USL).ppm;
+  const pa = expectedDefectRate(ca.xBar, ca.sigmaOverall, after.LSL, after.USL).ppm;
+  const red = pb>0 ? (1 - pa/pb)*100 : 0;
+  const cpkOK = isFinite(cb.Cpk) && isFinite(ca.Cpk);
+  const lab = cpkOK ? 'Cpk' : 'Ppk';
+  const ib = cpkOK ? cb.Cpk : cb.Ppk, ia = cpkOK ? ca.Cpk : ca.Ppk;
+  const note = cpkOK ? '' : ' (부분군 크기 1이라 단기 Cpk 대신 장기 Ppk 기준)';
+  const nRounds = rounds.length ? rounds.length-1 : 1;
+  let prog = '';
+  if(rounds.length>1){
+    const subSeq = rounds.map(r=>r.nSub).join(' → ');
+    const oocSeq = rounds.map(r=>r.nOOC).join(' → ');
+    const cpkSeq = rounds.map(r=> isFinite(r.Cpk)?r.Cpk.toFixed(2):'—').join(' → ');
+    const ppmSeq = rounds.map(r=> formatPPM(r.ppm)).join(' → ');
+    const labs = rounds.map(r=> r.round===0?'처음':`${r.round}차`).join(' · ');
+    prog = `<div class="muted" style="margin-top:6px">회차(${labs}) 진행 — 부분군수: <strong>${subSeq}</strong> · 한계이탈(R1): <strong>${oocSeq}</strong> · Cpk: <strong>${cpkSeq}</strong> · 예상 ppm: ${ppmSeq}</div>`;
+  }
+  $('cmpSummary').innerHTML = `<div class="success-banner">이상군 제거 <strong>${nRounds}차</strong> 수행 → 부분군 ${rounds.length?rounds[0].nSub:'?'}→${rounds.length?rounds[rounds.length-1].nSub:'?'}개, ${lab} ${ib.toFixed(2)} → <strong>${ia.toFixed(2)}</strong>, 예상 불량률 ${Math.abs(red).toFixed(1)}% ${red>=0?'감소':'증가'}.${note} (개선 전 = 처음 원본, 개선 후 = 최종 정리 데이터)</div>${prog}`;
+  drawCompareBars('cmpBars', cb, ca);
+  drawCompareHist('cmpHist', before, after);
+  drawComparePpm('cmpPpm', pb, pa);
+  drawCompareRadar('cmpRadar', cb, ca);
+  // 한 줄 해석
+  const cpOK = isFinite(cb.Cp) && isFinite(ca.Cp);
+  $('cmpBarsCmt').innerHTML = `${cpOK?`Cp ${cb.Cp.toFixed(2)}→${ca.Cp.toFixed(2)}, `:''}${lab} ${ib.toFixed(2)}→${ia.toFixed(2)} (${ia>=ib?'개선':'변화 적음/악화'})`;
+  $('cmpHistCmt').innerHTML = `산포 σ ${cb.sigmaOverall.toFixed(2)}→${ca.sigmaOverall.toFixed(2)} ${ca.sigmaOverall<cb.sigmaOverall?'(좁아짐)':'(유사)'} · 평균 ${cb.xBar.toFixed(1)}→${ca.xBar.toFixed(1)}`;
+  $('cmpPpmCmt').innerHTML = `예상 불량률 ${formatPPM(pb)}→${formatPPM(pa)} ppm (${Math.abs(red).toFixed(1)}% ${red>=0?'감소':'증가'})`;
+  $('cmpRadarCmt').innerHTML = `여러 지표 종합 — 면적이 넓을수록 능력 우수 (개선 후가 ${ia>=ib?'더 넓음':'유사'})`;
+}
+
+function bindTabs(){
+  document.querySelectorAll('#exTabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#exTabs button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.ex-pane').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      $(btn.dataset.ex).classList.add('active');
+      drawExtra(btn.dataset.ex);
+    });
+  });
+}
+function bindSrc(){
+  document.querySelectorAll('input[name="src"]').forEach(r=>{
+    r.addEventListener('change', e=>{
+      document.querySelectorAll('#srcMode label').forEach(l=>l.classList.remove('checked'));
+      e.target.closest('label').classList.add('checked');
+      renderSrcBody(e.target.value);
+    });
+  });
+}
+
+/* 한계(3σ) 밖 부분군 id 목록 (X̄·R 차트 R1) */
+function phaseOOC(pair){
+  const ids = new Set();
+  for(const ch of pair.charts){
+    const ucl = typeof ch.UCL==='number'?ch.UCL:mean(ch.UCL);
+    const lcl = typeof ch.LCL==='number'?ch.LCL:mean(ch.LCL);
+    ch.points.forEach(p=>{ if(p.y>ucl||p.y<lcl) ids.add(String(p.x)); });
+  }
+  return Array.from(ids);
+}
+/* 한 회차 상태 기록 */
+function phaseRecord(round, vd, removedThis){
+  const pair = pickChart(vd), summ = summarizeSignals(pair), m = pair.charts[0];
+  const cl=typeof m.CL==='number'?m.CL:mean(m.CL), ucl=typeof m.UCL==='number'?m.UCL:mean(m.UCL), lcl=typeof m.LCL==='number'?m.LCL:mean(m.LCL);
+  const cap = computeCapability(vd.rows, vd.sgCol, vd.valCol, vd.LSL, vd.USL);
+  const ppm = expectedDefectRate(cap.xBar, cap.sigmaOverall, vd.LSL, vd.USL).ppm;
+  const ooc = phaseOOC(pair);
+  const nSub = new Set(vd.rows.map(r=>String(r[vd.sgCol]))).size;
+  return { round, vd, pair, removedThis, nSub, ooc, nOOC:ooc.length, inControl:summ.isInControl, nSig:summ.details.length, CL:cl, UCL:ucl, LCL:lcl, Cpk:cap.Cpk, Ppk:cap.Ppk, ppm };
+}
+function initPhase(){
+  const base = S.boxcox ? boxcoxVd(S.vd).vd : S.vd;
+  S.phase = [ phaseRecord(0, base, []) ];
+}
+/* Phase I 한 회차 = 한 번 클릭 */
+function cleanRecompute(){
+  if(!S.vd) return;
+  if(!S.phase) initPhase();
+  const last = S.phase[S.phase.length-1];
+  if(last.nOOC===0){ renderPhaseTable('한계(3σ)를 벗어난 점이 없습니다 — Phase I 제거는 여기서 종료입니다.'); return; }
+  const bad = last.ooc;
+  const rows = last.vd.rows.filter(r=> !bad.includes(String(r[last.vd.sgCol])));
+  const nSubLeft = new Set(rows.map(r=>String(r[last.vd.sgCol]))).size;
+  if(nSubLeft < 8){ renderPhaseTable(`부분군이 ${nSubLeft}개만 남아 더 진행하지 않습니다(관리한계 추정에 최소 약 8군 필요).`); return; }
+  const vd2 = { rows, sgCol:last.vd.sgCol, valCol:last.vd.valCol, LSL:last.vd.LSL, USL:last.vd.USL, title:last.vd.title };
+  S.phase.push( phaseRecord(S.phase.length, vd2, bad) );
+  applyPhaseLatest();
+}
+function cleanReset(){ S.phase=null; S.cleaned=null; $('cleanNote').innerHTML=''; renderAll(); }
+
+function applyPhaseLatest(noStore){
+  const latest = S.phase[S.phase.length-1];
+  drawSingleControlChart('mainCtrl', latest.pair.charts[0]);
+  if(latest.pair.charts[1]) drawSingleControlChart('mainCtrl2', latest.pair.charts[1]);
+  $('ctrlLimits').innerHTML = `<table><thead><tr><th>관리도</th><th>CL</th><th>UCL</th><th>LCL</th></tr></thead><tbody>${
+    latest.pair.charts.map(c=>{ const cl=typeof c.CL==='number'?c.CL:mean(c.CL); const u=typeof c.UCL==='number'?c.UCL:mean(c.UCL); const l=typeof c.LCL==='number'?c.LCL:mean(c.LCL);
+      return `<tr><td>${c.name}</td><td>${cl.toFixed(4)}</td><td>${u.toFixed(4)}</td><td>${l.toFixed(4)}</td></tr>`; }).join('')}</tbody></table>`;
+  renderPhaseTable();
+  if(!noStore){
+    const cum = S.phase.slice(1).reduce((s,r)=>s+r.removedThis.length,0);
+    S.cleaned = { before:S.phase[0].vd, after:latest.vd, removed:cum, rounds:S.phase };
+  }
+}
+/* 회차별 진행 표 */
+function renderPhaseTable(msg){
+  if(!S.phase){ $('cleanNote').innerHTML = msg?`<div class="muted">${msg}</div>`:''; return; }
+  const body = S.phase.map(r=>{
+    const lab = r.round===0?'처음':`${r.round}차`;
+    return `<tr>
+      <td><strong>${lab}</strong></td>
+      <td>${r.nSub}</td>
+      <td>${r.round===0?'—':r.removedThis.length}</td>
+      <td>${r.nOOC}</td>
+      <td>${r.nOOC>0?'<span style="color:var(--danger)">🔴</span>':(r.inControl?'<span style="color:var(--success)">✅</span>':'<span style="color:var(--warning)">🟡</span>')}</td>
+      <td>${r.UCL.toFixed(2)}</td>
+      <td>${r.LCL.toFixed(2)}</td>
+      <td>${isFinite(r.Cpk)?r.Cpk.toFixed(2):'—'}</td>
+      <td>${formatPPM(r.ppm)}</td>
+    </tr>`; }).join('');
+  const latest = S.phase[S.phase.length-1];
+  const removedLines = S.phase.slice(1).map(r=>`${r.round}차: ${r.removedThis.join(', ')}`).join(' · ');
+  const status = latest.inControl
+    ? `<span style="color:var(--success)">완전 관리상태 달성 ✅ — 한계이탈·패턴 신호 모두 없음. 공정능력은 이 데이터로 재해석하세요.</span>`
+    : (latest.nOOC===0
+       ? `<span style="color:var(--warning)">🟡 한계이탈(3σ 밖) 점은 모두 제거 완료 — 더 제거할 이상 부분군이 없습니다.</span> 다만 남은 이상신호 ${latest.nSig}건은 <strong>한계 안(3σ 이내)이지만 연속·구역 패턴</strong>(R2·R6·R7·R8 등)입니다. <span class="muted">그래프의 빨간 점이 그것으로, 단일 이상치가 아니라 공정이 그 구간에서 이동·변화했다는 뜻이라 <strong>삭제가 아니라 원인 조사</strong> 대상입니다.</span>`
+       : `<span style="color:var(--danger)">아직 한계이탈 ${latest.nOOC}개 — [이상 부분군 제거] 버튼을 다시 눌러 ${S.phase.length}차를 수행하세요.</span>`);
+  $('cleanNote').innerHTML =
+    `${msg?`<div class="muted" style="margin-bottom:4px">${msg}</div>`:''}
+     <div style="overflow-x:auto"><table class="phase-table"><thead><tr>
+       <th>회차</th><th>부분군수</th><th>제거</th><th>한계이탈(R1)</th><th>관리</th><th>X̄ UCL</th><th>X̄ LCL</th><th>Cpk</th><th>예상 ppm</th>
+     </tr></thead><tbody>${body}</tbody></table></div>
+     ${removedLines?`<div class="muted" style="margin-top:3px">제거된 부분군 — ${removedLines}</div>`:''}
+     <div style="margin-top:4px">${status}</div>
+     <div class="muted" style="margin-top:2px">관리: 🔴 한계이탈(3σ 밖) 있음 · 🟡 3σ 안이나 패턴 신호 잔존 · ✅ 완전 관리상태. &nbsp;Phase I은 <strong>한계(3σ) 밖 부분군만</strong> 제거하며, 제거하면 한계가 좁아져 새 이상점이 드러날 수 있어 한계이탈 0이 될 때까지 반복합니다. 연속·구역 패턴(R2·R6·R7 등)은 제거하지 않고 원인을 조사합니다.</div>`;
+}
+
+function initDash(){
+  bindSrc(); bindTabs();
+  $('applyBtn').onclick = applyData;
+  const rb=$('recoBtn'); if(rb) rb.onclick = recommendSpec;
+  const ak=$('attrKind'); if(ak) ak.onchange = drawDefect;
+  const cb=$('cleanBtn'); if(cb) cb.onclick = cleanRecompute;
+  const cr=$('cleanResetBtn'); if(cr) cr.onclick = cleanReset;
+  const bt=$('bcToggle'); if(bt) bt.onchange = e=>{ S.boxcox = e.target.checked; renderAll(); };
+
+  // 첫 진입: 예제 데이터로 자동 분석
+  document.querySelectorAll('input[name="src"]').forEach(r=>{ r.checked = (r.value==='pvc'); });
+  document.querySelectorAll('#srcMode label').forEach(l=>l.classList.remove('checked'));
+  document.querySelector('input[name="src"][value="pvc"]').closest('label').classList.add('checked');
+  renderSrcBody('pvc');
+  const vd = loadPVCExample();
+  $('inUSL').value=vd.USL; $('inLSL').value=vd.LSL; $('inTGT').value=(vd.USL+vd.LSL)/2; $('inSUB').value=5;
+  S.vd = vd; renderAll();
+}
+window.addEventListener('DOMContentLoaded', initDash);
+
+</script>
+</body>
+</html>
